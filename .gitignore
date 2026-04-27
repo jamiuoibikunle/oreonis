@@ -1,0 +1,9 @@
+build
+.env*
+.cache
+models
+database
+uploads
+.venv*
+*egg-info
+__pycache__
