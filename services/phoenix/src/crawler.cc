@@ -1,9 +1,11 @@
 #include "crawler.h"
 
+#include <drogon/HttpAppFramework.h>
 #include <drogon/HttpClient.h>
 #include <drogon/HttpRequest.h>
 #include <drogon/HttpTypes.h>
 #include <drogon/drogon.h>
+#include <drogon/orm/DbClient.h>
 #include <drogon/utils/Utilities.h>
 #include <drogon/utils/coroutine.h>
 #include <spdlog/common.h>
@@ -14,12 +16,15 @@
 #include <functional>
 #include <nlohmann/json.hpp>
 #include <pugixml.hpp>
+#include <ranges>
 #include <sstream>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
 #include "global.h"
+#include "repository.h"
+#include "structs.h"
 #include "utils.h"
 
 using json = nlohmann::json;
@@ -50,89 +55,6 @@ class Agent {
 
         return result.str();
     };
-
-    drogon::Task<json> getSiteLinks(std::string url, std::string path, json &links) {
-        spdlog::info("Getting site links for {}{}", url, path);
-
-        Utils utils;
-
-        auto client = drogon::HttpClient::newHttpClient(url, nullptr, false, false);
-        auto request = drogon::HttpRequest::newHttpRequest();
-
-        request->setMethod(drogon::HttpMethod::Get);
-        request->setPath(path);
-        request->addHeader("User-Agent", "Phoenix/0.1");
-        request->addHeader("Accept", "*/*");
-
-        auto response = co_await client->sendRequestCoro(request);
-        auto status = static_cast<int>(response->statusCode());
-
-        if (status >= 300 && status < 400) {
-            auto location = response->getHeader("Location");
-            auto parsed = utils.parseLink(location);
-
-            spdlog::debug("Following redirect - {}{} has moved to {}", url, path, location);
-
-            auto _ = co_await getSiteLinks(parsed.first, parsed.second, links);
-            co_return links;
-        }
-
-        if (status == 200) {
-            auto body = response->body();
-
-            pugi::xml_document doc;
-            pugi::xml_parse_result result = doc.load_buffer(body.data(), body.size());
-
-            if (!result) {
-                spdlog::error("XML parsing error for {}{}: {}", url, path, result.description());
-                co_return links;
-            }
-
-            std::vector<drogon::Task<json>> tasks;
-
-            for (const pugi::xpath_node node : doc.select_nodes("//sitemapindex/sitemap/loc")) {
-                std::string loc = node.node().child_value();
-
-                auto parsed = utils.parseLink(loc);
-
-                tasks.push_back(std::move(getSiteLinks(parsed.first, parsed.second, links)));
-            }
-
-            co_await drogon::when_all(std::move(tasks));
-
-            for (const pugi::xpath_node node : doc.select_nodes("//urlset/url/loc")) {
-                std::string loc = node.node().child_value();
-
-                links.push_back(loc);
-            }
-        }
-
-        co_return links;
-    }
-
-    drogon::Task<json> getSiteLinks(std::string url) {
-        json links = json::array();
-
-        auto paths = {"/sitemap.xml",
-                      "/sitemap.xml.gz",
-                      "/sitemap-index.xml",
-                      "/sitemap_index.xml",
-                      "/sitemap",
-                      "/discover/sitemap_index.xml",
-                      "/sitemap-category-en.xml",
-                      "/sitemap-directory-en.xml",
-                      "/sitemap-listings-index-en.xml"};
-
-        std::vector<drogon::Task<json>> tasks;
-
-        for (const auto &path : paths) {
-            tasks.push_back(getSiteLinks(url, path, links));
-        }
-
-        co_await drogon::when_all(std::move(tasks));
-
-        co_return links;
-    }
 
     drogon::Task<std::string> invoke(json &messages) {
         auto token = env("X_API_KEY");
@@ -272,19 +194,124 @@ class Agent {
     std::string model;
 };
 
+drogon::Task<json> Crawler::getSiteLinks(std::string url, std::string path, json &links) {
+    spdlog::debug("Getting site links for {}{}", url, path);
+
+    Utils utils;
+
+    auto client = drogon::HttpClient::newHttpClient(url, nullptr, false, false);
+    auto request = drogon::HttpRequest::newHttpRequest();
+
+    request->setMethod(drogon::HttpMethod::Get);
+    request->setPath(path);
+    request->addHeader("User-Agent", "Phoenix/0.1");
+    request->addHeader("Accept", "*/*");
+
+    auto response = co_await client->sendRequestCoro(request);
+    auto status = static_cast<int>(response->statusCode());
+
+    if (status >= 300 && status < 400) {
+        auto location = response->getHeader("Location");
+        auto parsed = utils.parseLink(location);
+
+        spdlog::debug("Following redirect - {}{} has moved to {}", url, path, location);
+
+        auto _ = co_await getSiteLinks(parsed.first, parsed.second, links);
+        co_return links;
+    }
+
+    if (status == 200) {
+        auto body = response->body();
+
+        pugi::xml_document doc;
+        pugi::xml_parse_result result = doc.load_buffer(body.data(), body.size());
+
+        if (!result) {
+            spdlog::error("XML parsing error for {}{}: {}", url, path, result.description());
+            co_return links;
+        }
+
+        std::vector<drogon::Task<json>> tasks;
+
+        for (const pugi::xpath_node node : doc.select_nodes("//sitemapindex/sitemap/loc")) {
+            std::string loc = node.node().child_value();
+
+            auto parsed = utils.parseLink(loc);
+
+            tasks.push_back(std::move(getSiteLinks(parsed.first, parsed.second, links)));
+        }
+
+        co_await drogon::when_all(std::move(tasks));
+
+        for (const pugi::xpath_node node : doc.select_nodes("//urlset/url/loc")) {
+            std::string loc = node.node().child_value();
+
+            std::string lastmod = node.node().parent().child("lastmod").child_value();
+            std::string image =
+                node.node().parent().child("image:image").child("image:loc").child_value();
+
+            json link = {{"loc", loc}, {"lastmod", lastmod}, {"image", image}};
+
+            links.push_back(link);
+        }
+    }
+
+    co_return links;
+}
+
+drogon::Task<json> Crawler::getSiteLinks(std::string url) {
+    json links = json::array();
+
+    auto paths = {"/sitemap.xml",
+                  "/sitemap.xml.gz",
+                  "/sitemap-index.xml",
+                  "/sitemap_index.xml",
+                  "/sitemap",
+                  "/discover/sitemap_index.xml",
+                  "/sitemap-category-en.xml",
+                  "/sitemap-directory-en.xml",
+                  "/sitemap-listings-index-en.xml"};
+
+    std::vector<drogon::Task<json>> tasks;
+
+    for (const auto &path : paths) {
+        tasks.push_back(getSiteLinks(url, path, links));
+    }
+
+    co_await drogon::when_all(std::move(tasks));
+
+    co_return links;
+}
+
+drogon::Task<> Crawler::batchInsertURLS(json links, std::shared_ptr<drogon::orm::DbClient> &conn) {
+    auto transaction = co_await conn->newTransactionCoro();
+
+    for (const auto &link : links) {
+        auto url = link.at("loc").get<std::string>();
+        auto lastmod = link.at("lastmod").get<std::string>();
+        auto image = link.at("image").get<std::string>();
+
+        auto hash = drogon::utils::getMd5(url);
+
+        co_await transaction->execSqlCoro(UrlRepository::INSERT_URL, hash, url, lastmod, image);
+    }
+}
+
 drogon::Task<> Crawler::run() {
+    auto conn = drogon::app().getDbClient("default");
+    co_await conn->execSqlCoro(UrlRepository::CREATE_URLS_TABLE);
+
     std::string api_url = "https://inference.eagleairesearch.com";
-    std::string model = "Meta-Llama-3.1-8B-Instruct-Q4_K_M";
+    std::string model = "Gemma-4-E4B-it-Q4_K_M";
 
     Agent agent(api_url, model);
     agent.registerTools();
 
     // co_await agent.respond("What is the weather in Ekiti Nigeria?");
-    auto links = co_await agent.getSiteLinks("https://jobberman.com");
-    spdlog::info("Links for Jobberman: {}", links.size());
+    co_await batchInsertURLS(co_await getSiteLinks("https://jobberman.com"), conn);
 
-    auto _links = co_await agent.getSiteLinks("http://afterschoolafrica.com");
-    spdlog::info("Links for ASA: {}", _links.size());
+    // auto _links = co_await agent.getSiteLinks("http://afterschoolafrica.com");
+    // spdlog::info("Links for ASA: {}", _links.size());
 
     co_return;
 }
