@@ -1,6 +1,13 @@
 #pragma once
 
 namespace repo {
+namespace select {
+    static constexpr const char* sitemaps = R"(
+        SELECT url FROM sitemaps
+        WHERE domain = ?
+    )";
+}
+
 namespace insert {
 static constexpr const char* url = R"(
     INSERT OR IGNORE INTO urls (url_hash, url, last_modified, image)
