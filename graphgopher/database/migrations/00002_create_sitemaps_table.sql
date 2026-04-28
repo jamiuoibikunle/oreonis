@@ -1,11 +1,12 @@
 -- +goose Up
 CREATE TABLE IF NOT EXISTS sitemaps (
-    id SERIAL PRIMARY KEY,
+    id INTEGER PRIMARY KEY,
     url TEXT NOT NULL,
     domain TEXT NOT NULL,
     source TEXT,
-    created_at TEXT,
-    updated_at TEXT
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(domain, url)
 );
 
 

@@ -7,8 +7,8 @@ CREATE TABLE IF NOT EXISTS discovered_urls (
     domain TEXT NOT NULL,
     source TEXT,
     last_modified TEXT,
-    created_at TEXT,
-    updated_at TEXT
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
 -- +goose Down
