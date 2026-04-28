@@ -1,30 +1,26 @@
 #pragma once
 
-namespace UrlRepository {
-static constexpr const char* CREATE_URLS_TABLE = R"(
-    CREATE TABLE IF NOT EXISTS urls (
-        url_hash UUID PRIMARY KEY,
-        url TEXT,
-        status TEXT NOT NULL DEFAULT "discovered",
-        priority REAL,
-        domain_name TEXT,
-        title TEXT,
-        description TEXT,
-        image TEXT,
-        last_modified TEXT,
-        last_crawled TEXT,
-        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-        updated_at TEXT DEFAULT CURRENT_TIMESTAMP
-    );
-)";
-
-static constexpr const char* INSERT_URL = R"(
+namespace repo {
+namespace insert {
+static constexpr const char* url = R"(
     INSERT OR IGNORE INTO urls (url_hash, url, last_modified, image)
     VALUES (?, ?, ?, ?)
 )";
-
-static constexpr const char* INSERT_SITEMAP = R"(
+static constexpr const char* sitemap = R"(
     INSERT OR IGNORE INTO sitemaps (url, domain, source)
     VALUES (?, ?, ?)
 )";
-}
+static constexpr const char* robotsPolicy = R"(
+    INSERT INTO robots_policies (domain, url, user_agent)
+    VALUES (?, ?, ?)
+    ON CONFLICT
+    DO UPDATE SET updated_at = CURRENT_TIMESTAMP
+    RETURNING id
+)";
+static constexpr const char* robotsRule = R"(
+    INSERT INTO robots_rules (robots_policy_id, directive_type, path_pattern)
+    VALUES (?, ?, ?)
+    ON CONFLICT DO NOTHING
+)";
+}  // namespace insert
+}  // namespace repo

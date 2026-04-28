@@ -12,7 +12,6 @@
 #include <spdlog/common.h>
 #include <spdlog/spdlog.h>
 
-#include <algorithm>
 #include <cstdlib>
 #include <functional>
 #include <nlohmann/json.hpp>
@@ -20,7 +19,6 @@
 #include <ranges>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <vector>
 
 #include "repository.h"
@@ -83,8 +81,7 @@ drogon::Task<json> Crawler::getSiteLinks(std::string url, std::string path, json
             std::string loc = node.node().child_value();
 
             std::string lastmod = node.node().parent().child("lastmod").child_value();
-            std::string image =
-                node.node().parent().child("image:image").child("image:loc").child_value();
+            std::string image = node.node().parent().child("image:image").child("image:loc").child_value();
 
             json link = {{"loc", loc}, {"lastmod", lastmod}, {"image", image}};
 
@@ -129,12 +126,16 @@ drogon::Task<> Crawler::batchInsertURLS(json links, std::shared_ptr<drogon::orm:
 
         auto hash = drogon::utils::getMd5(url);
 
-        co_await transaction->execSqlCoro(UrlRepository::INSERT_URL, hash, url, lastmod, image);
+        co_await transaction->execSqlCoro(repo::insert::url, hash, url, lastmod, image);
     }
 }
 
 drogon::Task<> Crawler::processURL(std::string url) {
     json data;
+
+    Utils utils;
+
+    auto domain = utils.parseLink(url).first;
 
     auto client = drogon::HttpClient::newHttpClient(url, nullptr, false, false);
     auto request = drogon::HttpRequest::newHttpRequest();
@@ -169,12 +170,23 @@ drogon::Task<> Crawler::processURL(std::string url) {
 
     auto transaction = co_await dbClient->newTransactionCoro();
 
-    for (const auto sitemap : data.at("Sitemap")) {
-        auto domain = Utils().parseLink(sitemap).first;
+    for (auto &&sitemap : data.at("Sitemap")) {
         auto source = fmt::format("{}/robots.txt", url);
 
-        co_await transaction->execSqlCoro(UrlRepository::INSERT_SITEMAP, sitemap.get<std::string>(),
-                                          domain, "robots");
+        co_await transaction->execSqlCoro(repo::insert::sitemap, sitemap.get<std::string>(), domain, "robots");
+    }
+
+    for (auto &&agent : data.value("User-agent", json::array())) {
+        auto result = co_await transaction->execSqlCoro(repo::insert::robotsPolicy, domain, url, agent.get<std::string>());
+        auto id = result.at(0).at("id").as<int>();
+
+        for (auto &&rule : data.value("Disallow", json::array())) {
+            auto _ = co_await transaction->execSqlCoro(repo::insert::robotsRule, id, "disallow", rule.get<std::string>());
+        }
+
+        for (auto &&rule : data.value("Allow", json::array())) {
+            auto _ = co_await transaction->execSqlCoro(repo::insert::robotsRule, id, "allow", rule.get<std::string>());
+        }
     }
 
     co_return;
