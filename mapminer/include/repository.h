@@ -22,4 +22,9 @@ static constexpr const char* INSERT_URL = R"(
     INSERT OR IGNORE INTO urls (url_hash, url, last_modified, image)
     VALUES (?, ?, ?, ?)
 )";
+
+static constexpr const char* INSERT_SITEMAP = R"(
+    INSERT OR IGNORE INTO sitemaps (url, domain, source)
+    VALUES (?, ?, ?)
+)";
 }

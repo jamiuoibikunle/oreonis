@@ -13,6 +13,7 @@ class Crawler {
     ~Crawler() {}
 
     drogon::Task<> run();
+    drogon::Task<> processURL(std::string);
     drogon::Task<> batchInsertURLS(json links, std::shared_ptr<drogon::orm::DbClient> &conn);
     drogon::Task<json> getSiteLinks(std::string url);
     drogon::Task<json> getSiteLinks(std::string url, std::string path, json &links);

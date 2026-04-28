@@ -8,23 +8,22 @@
 #include <drogon/orm/DbClient.h>
 #include <drogon/utils/Utilities.h>
 #include <drogon/utils/coroutine.h>
+#include <fmt/format.h>
 #include <spdlog/common.h>
 #include <spdlog/spdlog.h>
 
+#include <algorithm>
 #include <cstdlib>
-#include <fstream>
 #include <functional>
 #include <nlohmann/json.hpp>
 #include <pugixml.hpp>
 #include <ranges>
-#include <sstream>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
-#include "global.h"
 #include "repository.h"
-#include "structs.h"
 #include "utils.h"
 
 using json = nlohmann::json;
@@ -134,11 +133,65 @@ drogon::Task<> Crawler::batchInsertURLS(json links, std::shared_ptr<drogon::orm:
     }
 }
 
+drogon::Task<> Crawler::processURL(std::string url) {
+    json data;
+
+    auto client = drogon::HttpClient::newHttpClient(url, nullptr, false, false);
+    auto request = drogon::HttpRequest::newHttpRequest();
+
+    request->setMethod(drogon::HttpMethod::Get);
+    request->setPath("/robots.txt");
+    request->addHeader("User-Agent", "Phoenix/0.1");
+    request->addHeader("Accept", "*/*");
+
+    auto response = co_await client->sendRequestCoro(request);
+    auto status = static_cast<int>(response->statusCode());
+
+    if (status >= 300 && status < 400) {
+        auto location = response->getHeader("Location");
+        co_return co_await processURL(location);
+    }
+
+    for (const auto &&line : std::views::split(response->body(), '\n')) {
+        auto line_str = std::string(std::string(line.begin(), line.end()));
+
+        auto pos = line_str.find(": ");
+
+        if (pos == std::string::npos) continue;
+
+        auto key = line_str.substr(0, pos);
+        auto value = line_str.substr(pos + 2);
+
+        data[key].push_back(value);
+    }
+
+    auto dbClient = drogon::app().getDbClient("default");
+
+    auto transaction = co_await dbClient->newTransactionCoro();
+
+    for (const auto sitemap : data.at("Sitemap")) {
+        auto domain = Utils().parseLink(sitemap).first;
+        auto source = fmt::format("{}/robots.txt", url);
+
+        co_await transaction->execSqlCoro(UrlRepository::INSERT_SITEMAP, sitemap.get<std::string>(),
+                                          domain, "robots");
+    }
+
+    co_return;
+}
+
 drogon::Task<> Crawler::run() {
     auto conn = drogon::app().getDbClient("default");
-    co_await conn->execSqlCoro(UrlRepository::CREATE_URLS_TABLE);
 
-    co_await batchInsertURLS(co_await getSiteLinks("https://micro1.ai"), conn);
+    std::vector<drogon::Task<>> tasks;
+
+    auto links = {"https://jobberman.com", "https://micro1.ai"};
+
+    for (auto &&link : links) {
+        tasks.push_back(processURL(link));
+    }
+
+    co_await drogon::when_all(std::move(tasks));
 
     co_return;
 }
