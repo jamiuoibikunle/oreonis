@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crawler/graphgopher/database"
 	_ "embed"
 	"fmt"
 	"log"
@@ -157,14 +158,19 @@ func processUrl(url string) {
 func main() {
 	slog.Info("Starting graphgropher")
 
-	db, err := openDatabase()
+	db, err := database.New("../database/crawler.db")
 	if err != nil {
 		slog.Error("Failed to open database", "error", err.Error())
 		return
 	}
-	defer db.closeConnection()
+	defer db.Close()
 
-	result, err := db.conn.Query("SELECT url FROM urls WHERE status = 'discovered' AND url = 'https://www.micro1.ai/experts/opportunities' ORDER BY last_modified DESC LIMIT 1000")
+	if err := database.Migrate(db); err != nil {
+		slog.Error("Failed to migrate database", "error", err.Error())
+		return
+	}
+
+	result, err := db.Get().Query("SELECT url FROM discovered_urls WHERE status = 'discovered' AND url = 'https://www.micro1.ai/experts/opportunities' ORDER BY last_modified DESC LIMIT 1000")
 	if err != nil {
 		slog.Error("Failed to query database", "error", err.Error())
 		return
