@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS robots_policies (
     user_agent TEXT,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(domain, url)
+    UNIQUE(domain, url, user_agent)
 );
 
 CREATE TABLE IF NOT EXISTS robots_rules (
