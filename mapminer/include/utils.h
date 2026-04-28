@@ -9,4 +9,5 @@ class Utils {
     ~Utils() {};
 
     std::pair<std::string, std::string> parseLink(std::string);
+    void getDomain(std::string&);
 };
