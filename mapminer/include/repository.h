@@ -10,8 +10,8 @@ namespace select {
 
 namespace insert {
 static constexpr const char* url = R"(
-    INSERT OR IGNORE INTO urls (url_hash, url, last_modified, image)
-    VALUES (?, ?, ?, ?)
+    INSERT OR IGNORE INTO discovered_urls (id, url, status, domain, source, last_modified)
+    VALUES (?, ?, ?, ?, ?, ?)
 )";
 static constexpr const char* sitemap = R"(
     INSERT OR IGNORE INTO sitemaps (url, domain, source)

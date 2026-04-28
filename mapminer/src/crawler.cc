@@ -12,6 +12,7 @@
 #include <fmt/format.h>
 #include <spdlog/common.h>
 #include <spdlog/spdlog.h>
+#include <trantor/utils/Utilities.h>
 
 #include <cstdlib>
 #include <nlohmann/json.hpp>
@@ -138,6 +139,51 @@ drogon::Task<> Crawler::batchInsertURLS(json links, std::shared_ptr<drogon::orm:
 
         co_await transaction->execSqlCoro(repo::insert::url, hash, url, lastmod, image);
     }
+}
+
+drogon::Task<> Crawler::discoverLinks(std::string url) {
+    auto client = drogon::HttpClient::newHttpClient(url, nullptr, false, false);
+    auto request = drogon::HttpRequest::newHttpRequest();
+
+    auto path = utils.parseLink(url).second;
+
+    request->setPath(path);
+    request->setMethod(drogon::HttpMethod::Get);
+    request->addHeader("User-Agent", "Phoenix/0.1");
+    request->addHeader("Allow", "*/*");
+
+    auto response = co_await client->sendRequestCoro(request);
+    auto status = static_cast<int>(response->statusCode());
+
+    if (status >= 300 && status < 400) {
+        auto location = response->getHeader("Location");
+        co_return co_await discoverLinks(location);
+    }
+
+    if (status == 200) {
+        pugi::xml_document doc;
+        pugi::xml_parse_result result = doc.load_buffer(response->body().data(), response->body().size());
+
+        if (!result) {
+            co_return spdlog::error("XML parsing error for {}{}: {}", url, path, result.description());
+        }
+
+        auto client = drogon::app().getDbClient();
+        auto transaction = co_await client->newTransactionCoro();
+
+        for (const pugi::xpath_node node : doc.select_nodes("//urlset/url/loc")) {
+            std::string loc = node.node().child_value();
+            std::string lastmod = node.node().parent().child("lastmod").child_value();
+
+            auto id = drogon::utils::getMd5(loc);
+            auto domain = loc;
+            utils.getDomain(domain);
+
+            co_await transaction->execSqlCoro(repo::insert::url, id, loc, "discovered", domain, url, lastmod);
+        }
+    }
+
+    co_return;
 }
 
 drogon::Task<> Crawler::discoverSitemaps(drogon::orm::Result *sitemaps, std::string url) {
@@ -272,7 +318,11 @@ drogon::Task<> Crawler::processURL(std::string url) {
 
     if (sitemaps.empty()) co_await discoverSitemaps(&sitemaps, url);
 
-    spdlog::info("{} for {}", sitemaps.size(), url);
+    std::vector<drogon::Task<>> tasks;
+
+    for (auto sitemap : sitemaps) tasks.push_back(discoverLinks(sitemap.at("url").c_str()));
+
+    co_await drogon::when_all(std::move(tasks));
 
     co_return;
 }
