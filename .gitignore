@@ -2,7 +2,7 @@ build
 .env*
 .cache
 models
-database
+/database
 uploads
 .venv*
 *egg-info
