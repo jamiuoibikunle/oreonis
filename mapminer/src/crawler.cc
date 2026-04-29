@@ -10,6 +10,7 @@
 #include <drogon/utils/Utilities.h>
 #include <drogon/utils/coroutine.h>
 #include <fmt/format.h>
+#include <gumbo.h>
 #include <spdlog/common.h>
 #include <spdlog/spdlog.h>
 #include <trantor/utils/Utilities.h>
@@ -20,6 +21,7 @@
 #include <ranges>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "repository.h"
@@ -141,6 +143,93 @@ drogon::Task<> Crawler::batchInsertURLS(json links, std::shared_ptr<drogon::orm:
     }
 }
 
+drogon::Task<bool> Crawler::shouldIndexLink(std::string url) {
+    auto client = drogon::HttpClient::newHttpClient(url, nullptr, false, false);
+    auto request = drogon::HttpRequest::newHttpRequest();
+
+    auto path = utils.parseLink(url).second;
+
+    request->setPath(path);
+    request->setMethod(drogon::HttpMethod::Get);
+    request->addHeader("User-Agent", "Phoenix/0.1");
+    request->addHeader("Allow", "*/*");
+
+    auto response = co_await client->sendRequestCoro(request);
+    auto status = static_cast<int>(response->statusCode());
+
+    if (status >= 300 && status < 400) {
+        auto location = response->getHeader("Location");
+        co_return co_await shouldIndexLink(location);
+    }
+
+    if (status == 200) {
+        if (response->body().find("Job") != std::string::npos) co_return true;
+        if (response->body().find("job") != std::string::npos) co_return true;
+        if (response->body().find("Scholarship") != std::string::npos) co_return true;
+        if (response->body().find("scholarship") != std::string::npos) co_return true;
+    }
+
+    co_return false;
+}
+
+void walkNodes(GumboNode *node, std::vector<std::string> &discovered_links) {
+    if (node->type != GUMBO_NODE_ELEMENT) return;
+
+    GumboAttribute *href;
+    if (node->v.element.tag == GUMBO_TAG_A && (href = gumbo_get_attribute(&node->v.element.attributes, "href"))) {
+        discovered_links.push_back(href->value);
+    }
+
+    GumboVector *children = &node->v.element.children;
+    for (auto i = 0; i < children->length; ++i) {
+        walkNodes(static_cast<GumboNode *>(children->data[i]), discovered_links);
+    }
+}
+
+drogon::Task<> Crawler::indexLink(std::string url, std::string lastmod) {
+    auto client = drogon::HttpClient::newHttpClient(url, nullptr, false, false);
+    auto request = drogon::HttpRequest::newHttpRequest();
+
+    request->setPath("/");
+    request->setMethod(drogon::HttpMethod::Get);
+    request->addHeader("User-Agent", "Phoenix/0.1");
+    request->addHeader("Allow", "*/*");
+
+    auto response = co_await client->sendRequestCoro(request);
+    auto status = static_cast<int>(response->statusCode());
+
+    if (status >= 300 && status < 400) {
+        auto location = response->getHeader("Location");
+        co_return co_await indexLink(location, lastmod);
+    }
+
+    auto id = drogon::utils::getMd5(url);
+    auto domain = url;
+    utils.getDomain(domain);
+
+    auto transaction = co_await drogon::app().getDbClient()->newTransactionCoro();
+
+    co_await transaction->execSqlCoro(repo::insert::url, id, url, 200, domain, url, lastmod);
+
+    std::vector<std::string> discovered_links;
+    GumboOutput *output = gumbo_parse_with_options(&kGumboDefaultOptions, response->body().data(), response->body().size());
+    walkNodes(output->root, discovered_links);
+    gumbo_destroy_output(&kGumboDefaultOptions, output);
+
+    for (auto &&link : discovered_links) {
+        std::string _ = link;
+        utils.getDomain(_);
+
+        if (_ == domain) {
+            auto id = drogon::utils::getMd5(link);
+
+            co_await transaction->execSqlCoro(repo::insert::url, id, link, "discovered", _, url, "");
+        }
+    }
+
+    co_return;
+}
+
 drogon::Task<> Crawler::discoverLinks(std::string url) {
     auto client = drogon::HttpClient::newHttpClient(url, nullptr, false, false);
     auto request = drogon::HttpRequest::newHttpRequest();
@@ -168,19 +257,16 @@ drogon::Task<> Crawler::discoverLinks(std::string url) {
             co_return spdlog::error("XML parsing error for {}{}: {}", url, path, result.description());
         }
 
-        auto client = drogon::app().getDbClient();
-        auto transaction = co_await client->newTransactionCoro();
+        std::vector<drogon::Task<>> tasks;
 
         for (const pugi::xpath_node node : doc.select_nodes("//urlset/url/loc")) {
             std::string loc = node.node().child_value();
             std::string lastmod = node.node().parent().child("lastmod").child_value();
 
-            auto id = drogon::utils::getMd5(loc);
-            auto domain = loc;
-            utils.getDomain(domain);
-
-            co_await transaction->execSqlCoro(repo::insert::url, id, loc, "discovered", domain, url, lastmod);
+            tasks.push_back(indexLink(loc, lastmod));
         }
+
+        co_await drogon::when_all(std::move(tasks));
     }
 
     co_return;
