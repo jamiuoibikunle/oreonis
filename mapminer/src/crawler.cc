@@ -209,7 +209,7 @@ drogon::Task<> Crawler::indexLink(std::string url, std::string lastmod) {
 
     auto transaction = co_await drogon::app().getDbClient()->newTransactionCoro();
 
-    co_await transaction->execSqlCoro(repo::insert::url, id, url, 200, domain, url, lastmod);
+    co_await transaction->execSqlCoro(repo::insert::url, id, url, "discovered", domain, url, lastmod);
 
     std::vector<std::string> discovered_links;
     GumboOutput *output = gumbo_parse_with_options(&kGumboDefaultOptions, response->body().data(), response->body().size());
@@ -231,6 +231,11 @@ drogon::Task<> Crawler::indexLink(std::string url, std::string lastmod) {
 }
 
 drogon::Task<> Crawler::discoverLinks(std::string url) {
+    spdlog::debug("Processing {}", url);
+
+    auto loop = drogon::app().getLoop();
+    co_await drogon::sleepCoro(loop, 15.0);
+
     auto client = drogon::HttpClient::newHttpClient(url, nullptr, false, false);
     auto request = drogon::HttpRequest::newHttpRequest();
 
@@ -257,16 +262,18 @@ drogon::Task<> Crawler::discoverLinks(std::string url) {
             co_return spdlog::error("XML parsing error for {}{}: {}", url, path, result.description());
         }
 
-        std::vector<drogon::Task<>> tasks;
+        auto transaction = co_await drogon::app().getDbClient()->newTransactionCoro();
 
         for (const pugi::xpath_node node : doc.select_nodes("//urlset/url/loc")) {
             std::string loc = node.node().child_value();
             std::string lastmod = node.node().parent().child("lastmod").child_value();
 
-            tasks.push_back(indexLink(loc, lastmod));
-        }
+            auto id = drogon::utils::getMd5(loc);
+            auto domain = loc;
+            utils.getDomain(domain);
 
-        co_await drogon::when_all(std::move(tasks));
+            co_await transaction->execSqlCoro(repo::insert::url, id, loc, "discovered", domain, loc, lastmod);
+        }
     }
 
     co_return;
@@ -398,17 +405,27 @@ drogon::Task<> Crawler::processURL(std::string url) {
         }
     }
 
-    auto sitemaps = co_await transaction->execSqlCoro(repo::select::sitemaps, domain);
+    auto result = co_await transaction->execSqlCoro(repo::select::sitemaps, domain);
+    std::vector<std::string> sitemaps;
+    for (const auto &row : result) sitemaps.push_back(row.at("url").as<std::string>());
 
     transaction.reset();
 
-    if (sitemaps.empty()) co_await discoverSitemaps(&sitemaps, url);
+    if (result.empty()) co_await discoverSitemaps(&result, url);
 
     std::vector<drogon::Task<>> tasks;
 
-    for (auto sitemap : sitemaps) tasks.push_back(discoverLinks(sitemap.at("url").c_str()));
+    auto batch = 1;
 
-    co_await drogon::when_all(std::move(tasks));
+    for (auto i = 0; i < sitemaps.size(); i += batch) {
+        std::vector<drogon::Task<>> tasks;
+
+        for (auto &&sitemap : sitemaps | std::views::drop(i) | std::views::take(batch)) {
+            tasks.push_back(discoverLinks(sitemap.c_str()));
+        }
+
+        co_await drogon::when_all(std::move(tasks));
+    }
 
     co_return;
 }

@@ -22,8 +22,16 @@ int main(int argc, char *argv[]) {
     Crawler crawler;
 
     auto loop = drogon::app().getLoop();
-    loop->queueInLoop(
-        [&] { drogon::async_run([&]() -> drogon::Task<> { co_return co_await crawler.run(); }); });
+    loop->queueInLoop([&] {
+        drogon::async_run([&]() -> drogon::Task<> {
+            auto db = drogon::app().getDbClient();
+
+            co_await db->execSqlCoro("PRAGMA journal_mode=WAL");
+            co_await db->execSqlCoro("PRAGMA busy_timeout=5000");
+
+            co_return co_await crawler.run();
+        });
+    });
 
     drogon::app().run();
 
