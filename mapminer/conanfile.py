@@ -13,6 +13,7 @@ class MapMinerRecipe(ConanFile):
         self.requires("nlohmann_json/3.12.0")
         self.requires("pugixml/1.15")
         self.requires("sqlitecpp/3.3.3")
+        self.requires("gumbo-parser/0.13.2")
 
     def layout(self):
         cmake_layout(self)
