@@ -100,9 +100,6 @@ drogon::Task<> Crawler::indexLink(std::string url, std::string lastmod) {
 drogon::Task<> Crawler::discoverLinks(std::string url) {
     spdlog::debug("Processing {}", url);
 
-    auto loop = drogon::app().getLoop();
-    co_await drogon::sleepCoro(loop, 15.0);
-
     auto client = drogon::HttpClient::newHttpClient(url, nullptr, false, false);
     auto request = drogon::HttpRequest::newHttpRequest();
 
@@ -139,7 +136,7 @@ drogon::Task<> Crawler::discoverLinks(std::string url) {
             auto domain = loc;
             utils.getDomain(domain);
 
-            co_await transaction->execSqlCoro(repo::insert::url, id, loc, "discovered", domain, loc, lastmod);
+            co_await transaction->execSqlCoro(repo::insert::url, id, loc, "discovered", domain, url, lastmod);
         }
     }
 
@@ -282,7 +279,7 @@ drogon::Task<> Crawler::processURL(std::string url) {
 
     std::vector<drogon::Task<>> tasks;
 
-    auto batch = 1;
+    auto batch = 10;
 
     for (auto i = 0; i < sitemaps.size(); i += batch) {
         std::vector<drogon::Task<>> tasks;
@@ -302,7 +299,7 @@ drogon::Task<> Crawler::run() {
 
     std::vector<drogon::Task<>> tasks;
 
-    auto links = {"https://jobberman.com", "https://micro1.ai", "https://afterschoolafrica.com"};
+    auto links = {"https://jobberman.com", "https://jobs.micro1.ai"};
 
     for (auto &&link : links) {
         tasks.push_back(processURL(link));
