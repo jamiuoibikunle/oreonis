@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+    --font-montserrat: "Montserrat", sans-serif;
+}
+
+@layer base {
+    body {
+        @apply font-montserrat;
+    }
+
+    h2 {
+        @apply text-2xl font-semibold;
+    }
+
+    h3 {
+        @apply text-2xl font-medium;
+    }
+}
