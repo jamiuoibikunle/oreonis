@@ -14,7 +14,7 @@ class Crawler {
     ~Crawler() {}
 
     drogon::Task<> run();
-    drogon::Task<> processURL(std::string);
+    drogon::Task<> processSitemap(std::string);
     drogon::Task<> discoverSitemaps(drogon::orm::Result *, std::string);
     drogon::Task<> discoverSitemaps(drogon::orm::Result *, std::string, std::string);
     drogon::Task<> discoverLinks(std::string);

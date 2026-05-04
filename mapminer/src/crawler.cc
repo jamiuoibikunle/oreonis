@@ -211,7 +211,7 @@ drogon::Task<> Crawler::discoverSitemaps(drogon::orm::Result *sitemaps, std::str
     co_return;
 }
 
-drogon::Task<> Crawler::processURL(std::string url) {
+drogon::Task<> Crawler::processSitemap(std::string url) {
     json data;
 
     std::string domain = url;
@@ -230,7 +230,7 @@ drogon::Task<> Crawler::processURL(std::string url) {
 
     if (status >= 300 && status < 400) {
         auto location = response->getHeader("Location");
-        co_return co_await processURL(location);
+        co_return co_await processSitemap(location);
     }
 
     for (const auto &&line : std::views::split(response->body(), '\n')) {
@@ -299,10 +299,10 @@ drogon::Task<> Crawler::run() {
 
     std::vector<drogon::Task<>> tasks;
 
-    auto links = {"https://jobberman.com", "https://jobs.micro1.ai"};
+    auto links = {"https://www.jobberman.com/sitemap-listings-index-en.xml", "https://jobs.micro1.ai/sitemap.xml"};
 
     for (auto &&link : links) {
-        tasks.push_back(processURL(link));
+        tasks.push_back(processSitemap(link));
     }
 
     co_await drogon::when_all(std::move(tasks));
