@@ -87,18 +87,19 @@ int main(int argc, char *argv[]) {
     spdlog::debug("Loading Drogon config from {}", configPath);
     drogon::app().loadConfigFile(configPath);
 
-    // Crawler crawler;
+    Crawler crawler;
 
     auto loop = drogon::app().getLoop();
     loop->queueInLoop([&] {
         drogon::async_run([&]() -> drogon::Task<> {
             auto db = drogon::app().getDbClient();
 
-            co_await migrate_db(db);
-            //         co_await db->execSqlCoro("PRAGMA journal_mode=WAL");
-            //         co_await db->execSqlCoro("PRAGMA busy_timeout=5000");
+            co_await db->execSqlCoro("PRAGMA journal_mode=WAL");
+            co_await db->execSqlCoro("PRAGMA busy_timeout=5000");
 
-            //         co_return co_await crawler.run();
+            co_await migrate_db(db);
+
+            co_return co_await crawler.run();
         });
     });
 

@@ -31,8 +31,10 @@ static constexpr const char* url = R"(
     VALUES (?, ?, ?, ?, ?, ?)
 )";
 static constexpr const char* sitemap = R"(
-    INSERT OR IGNORE INTO sitemaps (url, domain, source)
-    VALUES (?, ?, ?)
+    INSERT INTO sitemaps (url, domain, source, last_modified)
+    VALUES (?, ?, ?, ?)
+    ON CONFLICT
+    DO UPDATE SET last_modified = EXCLUDED.last_modified, updated_at = CURRENT_TIMESTAMP
 )";
 static constexpr const char* robotsPolicy = R"(
     INSERT INTO robots_policies (domain, url, user_agent)
