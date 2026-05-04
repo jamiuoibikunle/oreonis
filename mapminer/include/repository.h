@@ -15,7 +15,7 @@ static constexpr const char* schema_version = R"(
 namespace select {
 static constexpr const char* sitemaps = R"(
         SELECT url FROM sitemaps
-        WHERE domain = ?
+        ORDER BY source ASC, last_modified DESC
     )";
 static constexpr const char* schema_version = "SELECT MAX(version_id) FROM schema_version";
 }  // namespace select
