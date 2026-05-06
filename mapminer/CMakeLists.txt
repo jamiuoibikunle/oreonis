@@ -14,8 +14,8 @@ find_package(OpenSSL REQUIRED)
 find_package(nlohmann_json REQUIRED)
 find_package(pugixml REQUIRED)
 find_package(SQLiteCpp REQUIRED)
-find_package(gumbo-parser REQUIRED)
+find_package(lexbor REQUIRED)
 
-target_link_libraries(mapminer PRIVATE spdlog::spdlog Drogon::Drogon openssl::openssl nlohmann_json::nlohmann_json pugixml::pugixml SQLiteCpp gumbo-parser::gumbo-parser)
+target_link_libraries(mapminer PRIVATE spdlog::spdlog Drogon::Drogon openssl::openssl nlohmann_json::nlohmann_json pugixml::pugixml SQLiteCpp lexbor::lexbor_static)
 
 target_include_directories(mapminer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)

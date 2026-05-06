@@ -3,6 +3,31 @@
 #include <string>
 #include <vector>
 
+struct JobPosting {
+    std::string url;
+    std::string title;
+    std::string description;
+
+    std::string company;
+    std::string city;
+    std::string region;
+    std::string country;
+    std::string jobLocationType;
+
+    std::string skills;
+    std::string qualifications;
+    std::string responsibilities;
+
+    std::string employmentType;
+    std::string datePosted;
+    std::string validThrough;
+
+    std::string salaryCurrency;
+    double salaryMin;
+    double salaryMax;
+    std::string salaryPeriod;
+};
+
 struct SitemapSummary {
     bool robots_found;
     int sitemaps_discovered;
