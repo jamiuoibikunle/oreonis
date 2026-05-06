@@ -6,7 +6,7 @@ preset:
 	cmake --build --preset conan-release
 
 run:
-	export $$(grep -v '^#' .env | xargs) && ./build/Release/mapminer config.json
+	export $$(grep -v '^#' .env | xargs) && ./build/Release/mapminer ./config/database.json
 
 dev:
 	find . -name '*.cc' -o -name '*.h' | entr -r sh -c "make preset && make run"
