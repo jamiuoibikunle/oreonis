@@ -10,7 +10,7 @@
 #include <drogon/utils/Utilities.h>
 #include <drogon/utils/coroutine.h>
 #include <fmt/format.h>
-#include <gumbo.h>
+#include <fmt/ranges.h>
 #include <lexbor/core/base.h>
 #include <lexbor/core/types.h>
 #include <lexbor/css/css.h>
@@ -31,6 +31,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <exception>
+#include <fstream>
 #include <nlohmann/json.hpp>
 #include <pugixml.hpp>
 #include <regex>
@@ -40,9 +41,76 @@
 #include <vector>
 
 #include "repository.h"
+#include "structs.h"
 #include "utils.h"
 
 using json = nlohmann::json;
+
+std::string findHiringOrganization(const json &accumulator, std::string &id) { return ""; }
+std::string findJobLocation(const json &accumulator, std::string &id) { return ""; }
+
+JobPosting parseJobPosting(const json &accumulator, const json &reference) {
+    JobPosting posting;
+
+    if (accumulator.at("@type") == "JobPosting") {
+        if (accumulator.at("title").is_string()) {
+            posting.title = accumulator.at("title");
+        }
+        if (accumulator.at("description").is_string()) {
+            posting.description = accumulator.at("description");
+        }
+
+        if (accumulator.at("hiringOrganization").is_object()) {
+            std::string company = accumulator.at("hiringOrganization").at("name");
+            if (company.empty()) {
+                std::string id = accumulator.at("hiringOrganization").at("@id");
+                company = findHiringOrganization(accumulator, id);
+            }
+            posting.company = company;
+        }
+
+        if (accumulator.at("jobLocationType").is_string()) {
+            posting.jobLocationType = accumulator.at("jobLocationType");
+        }
+
+        if (accumulator.at("skills").is_array()) {
+            std::string skills = fmt::format("{}", fmt::join(accumulator.at("skills").get<std::vector<std::string>>(), ","));
+            posting.skills = skills;
+        }
+
+        if (accumulator.at("qualifications").is_string()) {
+            posting.qualifications = accumulator.at("qualifications");
+        }
+
+        if (accumulator.at("employmentType").is_string()) {
+            posting.employmentType = accumulator.at("employmentType");
+        }
+
+        if (accumulator.at("datePosted").is_string()) {
+            posting.datePosted = accumulator.at("datePosted");
+        }
+
+        if (accumulator.at("validThrough").is_string()) {
+            posting.validThrough = accumulator.at("validThrough");
+        }
+    }
+
+    return posting;
+}
+
+JobPosting parseJobPosting(const json &accumulator) {
+    JobPosting posting;
+
+    if (accumulator.is_array() || accumulator.at("@graph").is_array()) {
+        for (const auto &item : accumulator) {
+            if (item.at("@type") == "JobPosting") return parseJobPosting(item, accumulator);
+        }
+    }
+
+    if (accumulator.is_object() && accumulator.at("@type") == "JobPosting") return parseJobPosting(accumulator, accumulator);
+
+    return posting;
+}
 
 json extractLDJson(std::string_view body) {
     constexpr auto sel_str = "script";
@@ -148,13 +216,13 @@ drogon::Task<> Crawler::discoverSitemaps(std::string url, std::string source, st
 
 drogon::Task<> Crawler::processLink(std::string url) {
     try {
-        auto parsed = Utils().parseLink(url);
+        auto links = Utils().parseLink(url);
 
-        auto client = drogon::HttpClient::newHttpClient(parsed.first, nullptr, false, false);
+        auto client = drogon::HttpClient::newHttpClient(links.first, nullptr, false, false);
         auto request = drogon::HttpRequest::newHttpRequest();
 
         request->setMethod(drogon::HttpMethod::Get);
-        request->setPath(parsed.second);
+        request->setPath(links.second);
         request->addHeader("User-Agent", "Phoenix/0.1");
         request->addHeader("Accept", "*/*");
 
@@ -174,6 +242,10 @@ drogon::Task<> Crawler::processLink(std::string url) {
         auto result = extractLDJson(body);
 
         spdlog::info(result.dump(2));
+
+        auto parsed = parseJobPosting(result);
+
+        // spdlog::info(parsed.title);
     } catch (std::exception &e) {
         spdlog::error("{}: {}", __PRETTY_FUNCTION__, e.what());
     }
