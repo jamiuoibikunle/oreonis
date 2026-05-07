@@ -19,9 +19,30 @@ static constexpr const char* sitemaps = R"(
         ORDER BY source ASC, last_modified DESC
     )";
 static constexpr const char* schema_version = "SELECT MAX(version_id) FROM schema_version";
+static constexpr const char* urls = R"(
+        SELECT id, url FROM discovered_urls
+        WHERE status = 'discovered' AND domain = ?
+        ORDER BY last_modified DESC
+        LIMIT ?;
+    )";
 }  // namespace select
 
+namespace update {
+static constexpr const char* url = R"(
+        UPDATE discovered_urls
+        SET status = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE url = ?
+    )";
+}
+
 namespace insert {
+static constexpr const char* job_posting = R"(
+        INSERT INTO job_postings (url, title, description, company, city, region, country, job_location_type, skills, qualifications, responsibilities, employment_type, date_posted, valid_through, salary_currency, salary_min, salary_max, salary_period)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT
+        DO UPDATE SET updated_at = CURRENT_TIMESTAMP
+    )";
+
 static constexpr const char* schema_version = R"(
         INSERT INTO schema_version (version_id, is_applied, sql)
         VALUES (?, ?, ?)

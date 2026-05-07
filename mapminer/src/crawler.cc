@@ -27,11 +27,11 @@
 #include <spdlog/spdlog.h>
 #include <trantor/utils/Utilities.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
 #include <exception>
-#include <fstream>
 #include <nlohmann/json.hpp>
 #include <pugixml.hpp>
 #include <regex>
@@ -46,51 +46,89 @@
 
 using json = nlohmann::json;
 
-std::string findHiringOrganization(const json &accumulator, std::string &id) { return ""; }
-std::string findJobLocation(const json &accumulator, std::string &id) { return ""; }
+std::string findHiringOrganization(const json &reference, std::string &id) {
+    auto organization = std::find_if(reference.begin(), reference.end(),
+                                     [&id](const json &item) { return item.at("@type") == "Organization" && item.at("@id") == id; });
+
+    auto name = organization->value("name", "");
+
+    return name;
+}
+PostalAddress findJobLocation(const json &reference, std::string &id) {
+    auto place = std::find_if(reference.begin(), reference.end(),
+                              [&id](const json &item) { return item.at("@type") == "Place" && item.at("@id") == id; });
+
+    auto postal = std::find_if(reference.begin(), reference.end(), [&](const json &item) {
+        return place->value("address", json()).contains("@id") && item.at("@type") == "PostalAddress" &&
+               item.at("@id") == place->value("address", json()).at("@id");
+    });
+
+    PostalAddress address = {};
+    if (postal != reference.end()) {
+        address.streetAddress = postal->value("streetAddress", "");
+        address.postalCode = postal->value("postalCode", "");
+        address.addressLocality = postal->value("addressLocality", "");
+        address.addressRegion = postal->value("addressRegion", "");
+        address.addressCountry = postal->value("addressCountry", "");
+    }
+
+    return address;
+}
 
 JobPosting parseJobPosting(const json &accumulator, const json &reference) {
     JobPosting posting;
 
-    if (accumulator.at("@type") == "JobPosting") {
-        if (accumulator.at("title").is_string()) {
+    if (accumulator.value("@type", "") == "JobPosting") {
+        if (accumulator.contains("title") && accumulator.at("title").is_string()) {
             posting.title = accumulator.at("title");
         }
-        if (accumulator.at("description").is_string()) {
+        if (accumulator.contains("description") && accumulator.at("description").is_string()) {
             posting.description = accumulator.at("description");
         }
 
-        if (accumulator.at("hiringOrganization").is_object()) {
-            std::string company = accumulator.at("hiringOrganization").at("name");
-            if (company.empty()) {
-                std::string id = accumulator.at("hiringOrganization").at("@id");
-                company = findHiringOrganization(accumulator, id);
+        if (accumulator.contains("hiringOrganization") && accumulator.at("hiringOrganization").is_object()) {
+            auto company = accumulator.at("hiringOrganization").value("name", "");
+            auto id = accumulator.at("hiringOrganization").value("@id", "");
+
+            if (company.empty() && !id.empty()) {
+                company = findHiringOrganization(reference, id);
             }
             posting.company = company;
         }
 
-        if (accumulator.at("jobLocationType").is_string()) {
+        if (accumulator.contains("jobLocation") && accumulator.at("jobLocation").is_object()) {
+            auto id = accumulator.at("jobLocation").value("@id", "");
+            if (!id.empty()) {
+                auto address = findJobLocation(reference, id);
+
+                posting.city = address.streetAddress;
+                posting.region = address.addressRegion;
+                posting.country = address.addressCountry;
+            }
+        }
+
+        if (accumulator.contains("jobLocationType") && accumulator.at("jobLocationType").is_string()) {
             posting.jobLocationType = accumulator.at("jobLocationType");
         }
 
-        if (accumulator.at("skills").is_array()) {
+        if (accumulator.contains("skills") && accumulator.at("skills").is_array()) {
             std::string skills = fmt::format("{}", fmt::join(accumulator.at("skills").get<std::vector<std::string>>(), ","));
             posting.skills = skills;
         }
 
-        if (accumulator.at("qualifications").is_string()) {
+        if (accumulator.contains("qualifications") && accumulator.at("qualifications").is_string()) {
             posting.qualifications = accumulator.at("qualifications");
         }
 
-        if (accumulator.at("employmentType").is_string()) {
+        if (accumulator.contains("employmentType") && accumulator.at("employmentType").is_string()) {
             posting.employmentType = accumulator.at("employmentType");
         }
 
-        if (accumulator.at("datePosted").is_string()) {
+        if (accumulator.contains("datePosted") && accumulator.at("datePosted").is_string()) {
             posting.datePosted = accumulator.at("datePosted");
         }
 
-        if (accumulator.at("validThrough").is_string()) {
+        if (accumulator.contains("validThrough") && accumulator.at("validThrough").is_string()) {
             posting.validThrough = accumulator.at("validThrough");
         }
     }
@@ -101,13 +139,19 @@ JobPosting parseJobPosting(const json &accumulator, const json &reference) {
 JobPosting parseJobPosting(const json &accumulator) {
     JobPosting posting;
 
-    if (accumulator.is_array() || accumulator.at("@graph").is_array()) {
+    if (accumulator.is_object() && accumulator.value("@type", "") == "JobPosting") return parseJobPosting(accumulator, accumulator);
+
+    if (accumulator.is_array()) {
         for (const auto &item : accumulator) {
-            if (item.at("@type") == "JobPosting") return parseJobPosting(item, accumulator);
+            if (item.contains("@graph") && item.at("@graph").is_array()) {
+                for (const auto &subitem : item.at("@graph")) {
+                    if (subitem.value("@type", "") == "JobPosting") return parseJobPosting(subitem, item.at("@graph"));
+                }
+            }
+
+            if (item.value("@type", "") == "JobPosting") return parseJobPosting(item, item);
         }
     }
-
-    if (accumulator.is_object() && accumulator.at("@type") == "JobPosting") return parseJobPosting(accumulator, accumulator);
 
     return posting;
 }
@@ -216,6 +260,8 @@ drogon::Task<> Crawler::discoverSitemaps(std::string url, std::string source, st
 
 drogon::Task<> Crawler::processLink(std::string url) {
     try {
+        auto db = drogon::app().getDbClient();
+
         auto links = Utils().parseLink(url);
 
         auto client = drogon::HttpClient::newHttpClient(links.first, nullptr, false, false);
@@ -241,11 +287,16 @@ drogon::Task<> Crawler::processLink(std::string url) {
         auto body = response->getBody();
         auto result = extractLDJson(body);
 
-        spdlog::info(result.dump(2));
+        auto posting = parseJobPosting(result);
 
-        auto parsed = parseJobPosting(result);
+        if (posting.title.empty()) throw std::runtime_error("Empty title for " + url);
 
-        // spdlog::info(parsed.title);
+        co_await db->execSqlCoro(repo::insert::job_posting, url, posting.title, posting.description, posting.company, posting.city,
+                                 posting.region, posting.country, posting.jobLocationType, posting.skills, posting.qualifications,
+                                 posting.responsibilities, posting.employmentType, posting.datePosted, posting.validThrough,
+                                 posting.salaryCurrency, posting.salaryMin, posting.salaryMax, posting.salaryPeriod);
+
+        co_await db->execSqlCoro(repo::update::url, "processed", url);
     } catch (std::exception &e) {
         spdlog::error("{}: {}", __PRETTY_FUNCTION__, e.what());
     }
@@ -256,6 +307,9 @@ drogon::Task<> Crawler::processLink(std::string url) {
 drogon::Task<> Crawler::processSitemap(std::string url) {
     try {
         auto parsed = Utils().parseLink(url);
+
+        auto domain = url;
+        Utils().getDomain(domain);
 
         auto client = drogon::HttpClient::newHttpClient(parsed.first, nullptr, false, false);
         auto request = drogon::HttpRequest::newHttpRequest();
@@ -273,6 +327,8 @@ drogon::Task<> Crawler::processSitemap(std::string url) {
             co_return co_await processSitemap(location);
         }
 
+        auto db = drogon::app().getDbClient();
+
         if (status == 200) {
             pugi::xml_document doc;
             pugi::xml_parse_result result = doc.load_buffer(response->body().data(), response->body().size());
@@ -281,21 +337,40 @@ drogon::Task<> Crawler::processSitemap(std::string url) {
                 co_return spdlog::error("XML parsing error for {}: {}", url, result.description());
             }
 
-            std::vector<drogon::Task<>> tasks;
-
-            constexpr size_t max_concurrent_tasks = 2;
-
             for (const pugi::xpath_node node : doc.select_nodes("//urlset/url/loc")) {
                 std::string loc = node.node().child_value();
-                tasks.push_back(processLink(loc));
+                std::string lastmod = node.node().parent().child("lastmod").child_value();
 
-                if (tasks.size() >= max_concurrent_tasks) {
-                    co_await drogon::when_all(std::move(tasks));
-                    tasks.clear();
-                }
+                auto id = drogon::utils::getMd5(loc);
+
+                auto domain = loc;
+                Utils().getDomain(domain);
+
+                co_await db->execSqlCoro(repo::insert::url, id, loc, "discovered", domain, url, lastmod);
             }
+        }
 
-            if (!tasks.empty()) co_await drogon::when_all(std::move(tasks));
+        auto limit = 10;
+        auto result = co_await db->execSqlCoro(repo::select::urls, domain, limit);
+
+        auto tasks = std::vector<drogon::Task<>>();
+        tasks.reserve(limit);
+
+        for (const auto &row : result) {
+            auto id = row[0].as<std::string>();
+            auto url = row[1].as<std::string>();
+
+            tasks.push_back(processLink(url));
+
+            if (tasks.size() >= limit) {
+                co_await drogon::when_all(std::move(tasks));
+                tasks.clear();
+            };
+        }
+
+        if (!tasks.empty()) {
+            co_await drogon::when_all(std::move(tasks));
+            tasks.clear();
         }
     } catch (std::exception &e) {
         spdlog::error("{}: {}", __PRETTY_FUNCTION__, e.what());

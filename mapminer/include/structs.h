@@ -22,10 +22,18 @@ struct JobPosting {
     std::string datePosted;
     std::string validThrough;
 
-    std::string salaryCurrency;
-    double salaryMin;
-    double salaryMax;
-    std::string salaryPeriod;
+    std::string salaryCurrency = "";
+    double salaryMin = 0.f;
+    double salaryMax = 0.f;
+    std::string salaryPeriod = "";
+};
+
+struct PostalAddress {
+    std::string streetAddress;
+    std::string postalCode;
+    std::string addressLocality;
+    std::string addressRegion;
+    std::string addressCountry;
 };
 
 struct SitemapSummary {
