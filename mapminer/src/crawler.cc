@@ -107,6 +107,24 @@ JobPosting parseJobPosting(const json &accumulator, const json &reference) {
             }
         }
 
+        if (accumulator.contains("baseSalary") && accumulator.at("baseSalary").is_object()) {
+            auto currency = accumulator.at("baseSalary").value("currency", "");
+            if (!currency.empty()) {
+                posting.salaryCurrency = currency;
+            }
+
+            auto value = accumulator.at("baseSalary").value("value", json());
+            if (value.is_object()) {
+                auto min = value.value("minValue", 0.f);
+                auto max = value.value("maxValue", 0.f);
+                auto unitText = value.value("unitText", "");
+
+                posting.salaryMin = min;
+                posting.salaryMax = max;
+                posting.salaryPeriod = unitText;
+            }
+        }
+
         if (accumulator.contains("jobLocationType") && accumulator.at("jobLocationType").is_string()) {
             posting.jobLocationType = accumulator.at("jobLocationType");
         }
