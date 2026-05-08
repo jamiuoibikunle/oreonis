@@ -28,6 +28,7 @@
 #include <trantor/utils/Utilities.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
@@ -37,9 +38,11 @@
 #include <regex>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <utility>
 #include <vector>
 
+#include "global.h"
 #include "repository.h"
 #include "structs.h"
 #include "utils.h"
@@ -115,13 +118,17 @@ JobPosting parseJobPosting(const json &accumulator, const json &reference) {
 
             auto value = accumulator.at("baseSalary").value("value", json());
             if (value.is_object()) {
-                auto min = value.value("minValue", 0.f);
-                auto max = value.value("maxValue", 0.f);
-                auto unitText = value.value("unitText", "");
+                if (value.contains("minValue") && value.at("minValue").is_number()) {
+                    posting.salaryMin = value.at("minValue").get<float>();
+                }
 
-                posting.salaryMin = min;
-                posting.salaryMax = max;
-                posting.salaryPeriod = unitText;
+                if (value.contains("maxValue") && value.at("maxValue").is_number()) {
+                    posting.salaryMax = value.at("maxValue").get<float>();
+                }
+
+                if (value.contains("unitText") && value.at("unitText").is_string()) {
+                    posting.salaryPeriod = value.at("unitText").get<std::string>();
+                }
             }
         }
 
@@ -398,40 +405,52 @@ drogon::Task<> Crawler::processSitemap(std::string url) {
 }
 
 drogon::Task<> Crawler::run() {
-    auto db = drogon::app().getDbClient("default");
+    auto next = std::chrono::steady_clock::now();
 
-    {
-        auto links = {"https://www.jobberman.com/sitemap-listings-index-en.xml", "https://jobs.micro1.ai/sitemap.xml"};
-        std::vector<drogon::Task<>> tasks;
-        tasks.reserve(links.size());
+    while (!shutdown_requested.load()) {
+        auto now = std::chrono::steady_clock::now();
 
-        for (auto &&link : links) {
-            tasks.push_back(discoverSitemaps(link));
-        }
+        if (now >= next) {
+            next += std::chrono::minutes(15);
+            auto db = drogon::app().getDbClient("default");
 
-        co_await drogon::when_all(std::move(tasks));
-    }
+            {
+                auto links = {"https://www.jobberman.com/sitemap-listings-index-en.xml"};
+                std::vector<drogon::Task<>> tasks;
+                tasks.reserve(links.size());
 
-    {
-        auto result = co_await db->execSqlCoro(repo::select::sitemaps);
+                for (auto &&link : links) {
+                    tasks.push_back(discoverSitemaps(link));
+                }
 
-        constexpr std::size_t max_concurrent_tasks = 2;
-        std::vector<drogon::Task<>> tasks;
-        tasks.reserve(max_concurrent_tasks);
-
-        for (auto &&row : result) {
-            auto url = row[0].as<std::string>();
-            tasks.push_back(processSitemap(url));
-
-            if (tasks.size() == max_concurrent_tasks) {
                 co_await drogon::when_all(std::move(tasks));
-                tasks.clear();
+            }
+
+            {
+                auto result = co_await db->execSqlCoro(repo::select::sitemaps);
+
+                constexpr std::size_t max_concurrent_tasks = 2;
+                std::vector<drogon::Task<>> tasks;
                 tasks.reserve(max_concurrent_tasks);
+
+                for (auto &&row : result) {
+                    auto url = row[0].as<std::string>();
+                    tasks.push_back(processSitemap(url));
+
+                    if (tasks.size() == max_concurrent_tasks) {
+                        co_await drogon::when_all(std::move(tasks));
+                        tasks.clear();
+                        tasks.reserve(max_concurrent_tasks);
+                    }
+                }
+
+                if (!tasks.empty()) co_await drogon::when_all(std::move(tasks));
             }
         }
 
-        if (!tasks.empty()) co_await drogon::when_all(std::move(tasks));
+        co_await drogon::sleepCoro(drogon::app().getLoop(), 1.0);
     }
 
+    spdlog::info("Returning from Crawler::run. Shutdown signal acquired.");
     co_return;
 }

@@ -2,9 +2,12 @@
 
 #include <fmt/format.h>
 
+#include <atomic>
 #include <cstdlib>
 #include <stdexcept>
 #include <string>
+
+inline std::atomic<bool> shutdown_requested = false;
 
 inline std::string env(const char *name) {
     if (auto *val = std::getenv(name)) return val;

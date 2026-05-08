@@ -22,6 +22,7 @@
 #include <vector>
 
 #include "crawler.h"
+#include "global.h"
 #include "repository.h"
 
 struct Migration {
@@ -104,6 +105,8 @@ int main(int argc, char *argv[]) {
     });
 
     drogon::app().run();
+
+    shutdown_signal.release();
 
     return 0;
 }
