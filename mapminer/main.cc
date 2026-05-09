@@ -9,6 +9,7 @@
 #include <drogon/orm/DbConfig.h>
 #include <drogon/utils/coroutine.h>
 #include <spdlog/spdlog.h>
+#include <sqlite3.h>
 
 #include <exception>
 #include <filesystem>
@@ -57,15 +58,18 @@ drogon::Task<> migrate_db(std::shared_ptr<drogon::orm::DbClient> &db) {
             buf << std::ifstream(entry.path()).rdbuf();
             auto content = buf.str();
 
-            for (const auto &sql : std::views::split(content, ';')) {
-                try {
-                    auto query = std::string_view(sql);
+            std::string statement;
+            for (char c : content) {
+                statement += c;
 
-                    if (query.empty() || query == "\n") continue;
+                if (sqlite3_complete(statement.c_str())) {
+                    try {
+                        co_await db->execSqlCoro(statement);
+                    } catch (std::exception &e) {
+                        throw std::runtime_error(e.what());
+                    }
 
-                    auto result = co_await db->execSqlCoro(std::string(query));
-                } catch (std::exception &e) {
-                    throw std::runtime_error(e.what());
+                    statement.clear();
                 }
             }
 
@@ -106,7 +110,7 @@ int main(int argc, char *argv[]) {
 
     drogon::app().run();
 
-    shutdown_signal.release();
+    shutdown_requested.store(true);
 
     return 0;
 }

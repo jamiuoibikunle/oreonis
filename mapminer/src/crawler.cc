@@ -17,7 +17,11 @@
 #include <lexbor/css/parser.h>
 #include <lexbor/css/selectors/selector.h>
 #include <lexbor/css/selectors/selectors.h>
+#include <lexbor/dom/collection.h>
 #include <lexbor/dom/interface.h>
+#include <lexbor/dom/interfaces/character_data.h>
+#include <lexbor/dom/interfaces/document.h>
+#include <lexbor/dom/interfaces/element.h>
 #include <lexbor/dom/interfaces/node.h>
 #include <lexbor/html/html.h>
 #include <lexbor/html/interfaces/document.h>
@@ -38,7 +42,7 @@
 #include <regex>
 #include <string>
 #include <string_view>
-#include <thread>
+
 #include <utility>
 #include <vector>
 
@@ -181,6 +185,85 @@ JobPosting parseJobPosting(const json &accumulator) {
     return posting;
 }
 
+static std::string get_attr(lxb_dom_element_t *el, const char *name) {
+    size_t len = 0;
+    const lxb_char_t *val = lxb_dom_element_get_attribute(el, reinterpret_cast<const lxb_char_t *>(name), std::strlen(name), &len);
+    return val ? std::string(reinterpret_cast<const char *>(val), len) : "";
+}
+
+static void extractMetaTags(lxb_html_document_t *doc, json &out) {
+    lxb_dom_collection_t *col = lxb_dom_collection_make(&doc->dom_document, 16);
+
+    lxb_dom_elements_by_tag_name(lxb_dom_interface_element(doc->dom_document.element), col, reinterpret_cast<const lxb_char_t *>("meta"),
+                                 4);
+
+    for (size_t i = 0; i < lxb_dom_collection_length(col); i++) {
+        lxb_dom_element_t *el = lxb_dom_collection_element(col, i);
+
+        auto property = get_attr(el, "property");
+        auto content = get_attr(el, "content");
+
+        if (!property.empty() && !content.empty()) {
+            out[property] = content;
+        }
+    }
+
+    lxb_dom_collection_destroy(col, true);
+}
+
+static void collectContent(lxb_dom_node_t *node, std::string &out) {
+    for (auto *child = lxb_dom_node_first_child(node); child != nullptr; child = lxb_dom_node_next(child)) {
+        if (child->type == LXB_DOM_NODE_TYPE_ELEMENT) {
+            switch (child->local_name) {
+                case LXB_TAG_MAIN:
+                case LXB_TAG_SECTION:
+                case LXB_TAG_DIV:
+                case LXB_TAG_ARTICLE:
+                case LXB_TAG_ASIDE:
+                case LXB_TAG_P:
+                case LXB_TAG_H1:
+                case LXB_TAG_H2:
+                case LXB_TAG_H3:
+                case LXB_TAG_U:
+                case LXB_TAG_UL:
+                case LXB_TAG_OL:
+                case LXB_TAG_LI:
+                    collectContent(child, out);
+            }
+
+        } else if (child->type == LXB_DOM_NODE_TYPE_TEXT) {
+            auto *text = lxb_dom_interface_text(child);
+            const auto &str = text->char_data.data;
+            if (str.data && str.length > 0) out.append(reinterpret_cast<const char *>(str.data), str.length);
+        }
+    }
+}
+
+json indexLink(std::string url, std::string_view body) {
+    json out;
+
+    auto *doc = lxb_html_document_create();
+    auto *css = lxb_css_parser_create();
+    auto *sel = lxb_selectors_create();
+
+    lxb_css_parser_init(css, nullptr);
+    lxb_selectors_init(sel);
+    lxb_html_document_parse(doc, (const lxb_char_t *)body.data(), body.size());
+
+    extractMetaTags(doc, out);
+
+    std::string content;
+    collectContent(lxb_dom_interface_node(doc->body), content);
+
+    out["content"] = content;
+
+    lxb_selectors_destroy(sel, true);
+    lxb_css_parser_destroy(css, true);
+    lxb_html_document_destroy(doc);
+
+    return out;
+}
+
 json extractLDJson(std::string_view body) {
     constexpr auto sel_str = "script";
 
@@ -285,6 +368,8 @@ drogon::Task<> Crawler::discoverSitemaps(std::string url, std::string source, st
 
 drogon::Task<> Crawler::processLink(std::string url) {
     try {
+        spdlog::debug("Processing link: {}", url);
+
         auto db = drogon::app().getDbClient();
 
         auto links = Utils().parseLink(url);
@@ -310,18 +395,41 @@ drogon::Task<> Crawler::processLink(std::string url) {
         }
 
         auto body = response->getBody();
-        auto result = extractLDJson(body);
+        auto indexed = indexLink(url, body);
 
+        auto result = extractLDJson(body);
         auto posting = parseJobPosting(result);
 
-        if (posting.title.empty()) throw std::runtime_error("Empty title for " + url);
+        auto image = indexed.at("og:image").get<std::string>();
+        auto title = indexed.at("og:title").get<std::string>();
+        auto description = indexed.at("og:description").get<std::string>();
+        auto content = indexed.at("content").get<std::string>();
 
-        co_await db->execSqlCoro(repo::insert::job_posting, url, posting.title, posting.description, posting.company, posting.city,
-                                 posting.region, posting.country, posting.jobLocationType, posting.skills, posting.qualifications,
-                                 posting.responsibilities, posting.employmentType, posting.datePosted, posting.validThrough,
-                                 posting.salaryCurrency, posting.salaryMin, posting.salaryMax, posting.salaryPeriod);
+        auto jobTitle = posting.title;
+        auto jobDescription = posting.description;
+        auto company = posting.company;
+        auto city = posting.city;
+        auto region = posting.region;
+        auto country = posting.country;
+        auto jobLocationType = posting.jobLocationType;
+        auto skills = posting.skills;
+        auto qualifications = posting.qualifications;
+        auto responsibilities = posting.responsibilities;
+        auto employmentType = posting.employmentType;
+        auto datePosted = posting.datePosted;
+        auto validThrough = posting.validThrough;
+        auto salaryCurrency = posting.salaryCurrency;
+        auto salaryMin = posting.salaryMin;
+        auto salaryMax = posting.salaryMax;
+        auto salaryPeriod = posting.salaryPeriod;
 
-        co_await db->execSqlCoro(repo::update::url, "processed", url);
+        if (posting.title.empty()) co_return;
+
+        co_await db->execSqlCoro(repo::insert::job_posting, url, jobTitle, jobDescription, company, city, region, country, jobLocationType,
+                                 skills, qualifications, responsibilities, employmentType, datePosted, validThrough, salaryCurrency,
+                                 salaryMin, salaryMax, salaryPeriod);
+
+        co_await db->execSqlCoro(repo::update::url, "processed", image, title, description, content, result.dump(), std::string(body), url);
     } catch (std::exception &e) {
         spdlog::error("{}: {}", __PRETTY_FUNCTION__, e.what());
     }
@@ -331,6 +439,8 @@ drogon::Task<> Crawler::processLink(std::string url) {
 
 drogon::Task<> Crawler::processSitemap(std::string url) {
     try {
+        spdlog::debug("Processing sitemap: {}", url);
+
         auto parsed = Utils().parseLink(url);
 
         auto domain = url;
@@ -366,12 +476,10 @@ drogon::Task<> Crawler::processSitemap(std::string url) {
                 std::string loc = node.node().child_value();
                 std::string lastmod = node.node().parent().child("lastmod").child_value();
 
-                auto id = drogon::utils::getMd5(loc);
-
                 auto domain = loc;
                 Utils().getDomain(domain);
 
-                co_await db->execSqlCoro(repo::insert::url, id, loc, "discovered", domain, url, lastmod);
+                co_await db->execSqlCoro(repo::insert::url, loc, "discovered", domain, url, lastmod);
             }
         }
 
@@ -405,6 +513,8 @@ drogon::Task<> Crawler::processSitemap(std::string url) {
 }
 
 drogon::Task<> Crawler::run() {
+    co_await processLink("https://jobs.micro1.ai/post/4d6605e7-2545-4ad4-b6a4-679f9e4de765");
+
     auto next = std::chrono::steady_clock::now();
 
     while (!shutdown_requested.load()) {
@@ -415,7 +525,7 @@ drogon::Task<> Crawler::run() {
             auto db = drogon::app().getDbClient("default");
 
             {
-                auto links = {"https://www.jobberman.com/sitemap-listings-index-en.xml"};
+                auto links = {"https://www.jobberman.com/sitemap-listings-index-en.xml", "https://jobs.micro1.ai/sitemap.xml"};
                 std::vector<drogon::Task<>> tasks;
                 tasks.reserve(links.size());
 

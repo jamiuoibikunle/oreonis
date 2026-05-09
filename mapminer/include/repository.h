@@ -29,7 +29,7 @@ static constexpr const char* urls = R"(
 namespace update {
 static constexpr const char* url = R"(
         UPDATE discovered_urls
-        SET status = ?, updated_at = CURRENT_TIMESTAMP
+        SET status = ?, image = ?, title = ?, description = ?, body = ?, linked_data = ?, raw_html = ?, updated_at = CURRENT_TIMESTAMP
         WHERE url = ?
     )";
 }
@@ -48,8 +48,8 @@ static constexpr const char* schema_version = R"(
 )";
 
 static constexpr const char* url = R"(
-    INSERT OR IGNORE INTO discovered_urls (id, url, status, domain, source, last_modified)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT OR IGNORE INTO discovered_urls (url, status, domain, source, last_modified)
+    VALUES (?, ?, ?, ?, ?)
 )";
 static constexpr const char* sitemap = R"(
     INSERT INTO sitemaps (url, domain, source, last_modified)

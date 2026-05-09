@@ -15,5 +15,8 @@ class MapMinerRecipe(ConanFile):
         self.requires("sqlitecpp/3.3.3")
         self.requires("lexbor/2.6.0")
 
+    def configure(self):
+        self.options["sqlite3"].enable_fts5 = True
+
     def layout(self):
         cmake_layout(self)
