@@ -14,7 +14,9 @@ class Crawler {
     ~Crawler() {}
 
     drogon::Task<> run();
-    drogon::Task<> discoverSitemaps(std::string, std::string = "manual", std::string = "");
-    drogon::Task<> processSitemap(std::string);
-    drogon::Task<> processLink(std::string);
+    drogon::Task<> daily_worker();
+    drogon::Task<> minute_worker();
+    drogon::Task<> discover_sitemaps(std::string, std::string = "manual", std::string = "");
+    drogon::Task<> process_sitemap(std::string);
+    drogon::Task<> process_link(std::string);
 };

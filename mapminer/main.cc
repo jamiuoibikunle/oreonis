@@ -95,6 +95,8 @@ int main(int argc, char *argv[]) {
     Crawler crawler;
 
     auto loop = drogon::app().getLoop();
+
+    loop->runOnQuit([] { shutdown_requested.store(true); });
     loop->queueInLoop([&] {
         drogon::async_run([&]() -> drogon::Task<> {
             auto db = drogon::app().getDbClient();
@@ -103,14 +105,13 @@ int main(int argc, char *argv[]) {
             co_await db->execSqlCoro("PRAGMA busy_timeout=5000");
 
             co_await migrate_db(db);
+            co_await crawler.run();
 
-            co_return co_await crawler.run();
+            drogon::app().quit();
         });
     });
 
     drogon::app().run();
-
-    shutdown_requested.store(true);
 
     return 0;
 }

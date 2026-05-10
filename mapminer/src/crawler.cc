@@ -36,11 +36,14 @@
 #include <boost/iostreams/device/array.hpp>
 #include <boost/iostreams/filter/gzip.hpp>
 #include <boost/iostreams/filtering_stream.hpp>
+#include <boost/smart_ptr/shared_ptr.hpp>
 #include <chrono>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
 #include <exception>
+#include <fstream>
+#include <memory>
 #include <nlohmann/json.hpp>
 #include <pugixml.hpp>
 #include <regex>
@@ -56,6 +59,22 @@
 #include "utils.h"
 
 using json = nlohmann::json;
+
+static std::pair<std::shared_ptr<drogon::HttpClient>, std::shared_ptr<drogon::HttpRequest>> createRequest(const std::string &url) {
+    Utils utils;
+
+    auto parsed = utils.parseLink(url);
+
+    auto client = drogon::HttpClient::newHttpClient(parsed.first, nullptr, false, false);
+    auto request = drogon::HttpRequest::newHttpRequest();
+
+    request->setMethod(drogon::HttpMethod::Get);
+    request->setPath(parsed.second);
+    request->addHeader("User-Agent", "Phoenix/0.1");
+    request->addHeader("Accept", "*/*");
+
+    return std::make_pair(client, request);
+}
 
 std::string findHiringOrganization(const json &reference, std::string &id) {
     auto organization = std::find_if(reference.begin(), reference.end(),
@@ -86,7 +105,7 @@ PostalAddress findJobLocation(const json &reference, std::string &id) {
     return address;
 }
 
-JobPosting parseJobPosting(const json &accumulator, const json &reference) {
+JobPosting parse_job_posting(const json &accumulator, const json &reference) {
     JobPosting posting;
 
     if (accumulator.value("@type", "") == "JobPosting") {
@@ -169,24 +188,62 @@ JobPosting parseJobPosting(const json &accumulator, const json &reference) {
     return posting;
 }
 
-JobPosting parseJobPosting(const json &accumulator) {
+JobPosting parse_job_posting(const json &accumulator) {
     JobPosting posting;
 
-    if (accumulator.is_object() && accumulator.value("@type", "") == "JobPosting") return parseJobPosting(accumulator, accumulator);
+    if (accumulator.is_object() && accumulator.value("@type", "") == "JobPosting") return parse_job_posting(accumulator, accumulator);
 
     if (accumulator.is_array()) {
         for (const auto &item : accumulator) {
             if (item.contains("@graph") && item.at("@graph").is_array()) {
                 for (const auto &subitem : item.at("@graph")) {
-                    if (subitem.value("@type", "") == "JobPosting") return parseJobPosting(subitem, item.at("@graph"));
+                    if (subitem.value("@type", "") == "JobPosting") return parse_job_posting(subitem, item.at("@graph"));
                 }
             }
 
-            if (item.value("@type", "") == "JobPosting") return parseJobPosting(item, item);
+            if (item.value("@type", "") == "JobPosting") return parse_job_posting(item, item);
         }
     }
 
     return posting;
+}
+
+std::string parse_linked_data(const json &linked_data, std::string response = "") {
+    switch (linked_data.type()) {
+        case json::value_t::object:
+            for (const auto &[key, value] : linked_data.items()) {
+                response = parse_linked_data(value, response);
+            }
+            break;
+        case json::value_t::array:
+            for (const auto &item : linked_data) {
+                response = parse_linked_data(item, response);
+            }
+            break;
+        case json::value_t::string: {
+            std::string str = linked_data.get<std::string>();
+
+            static const std::regex r("<[^>]*>");
+            str = std::regex_replace(str, r, " ");
+
+            static const std::regex r2("https://[^\\s]+");
+            str = std::regex_replace(str, r2, " ");
+
+            if (!str.empty()) response += str + " ";
+            break;
+        }
+        case json::value_t::number_integer:
+        case json::value_t::number_unsigned:
+            response += std::to_string(linked_data.get<int>()) + " ";
+            break;
+        case json::value_t::number_float:
+            response += std::to_string(linked_data.get<double>()) + " ";
+            break;
+        default:
+            break;
+    }
+
+    return response;
 }
 
 static std::string get_attr(lxb_dom_element_t *el, const char *name) {
@@ -195,7 +252,7 @@ static std::string get_attr(lxb_dom_element_t *el, const char *name) {
     return val ? std::string(reinterpret_cast<const char *>(val), len) : "";
 }
 
-static void extractMetaTags(lxb_html_document_t *doc, json &out) {
+static void extract_meta_tags(lxb_html_document_t *doc, json &out) {
     lxb_dom_collection_t *col = lxb_dom_collection_make(&doc->dom_document, 16);
 
     lxb_dom_elements_by_tag_name(lxb_dom_interface_element(doc->dom_document.element), col, reinterpret_cast<const lxb_char_t *>("meta"),
@@ -215,7 +272,7 @@ static void extractMetaTags(lxb_html_document_t *doc, json &out) {
     lxb_dom_collection_destroy(col, true);
 }
 
-static void collectContent(lxb_dom_node_t *node, std::string &out) {
+static void collect_content(lxb_dom_node_t *node, std::string &out) {
     for (auto *child = lxb_dom_node_first_child(node); child != nullptr; child = lxb_dom_node_next(child)) {
         if (child->type == LXB_DOM_NODE_TYPE_ELEMENT) {
             switch (child->local_name) {
@@ -232,7 +289,7 @@ static void collectContent(lxb_dom_node_t *node, std::string &out) {
                 case LXB_TAG_UL:
                 case LXB_TAG_OL:
                 case LXB_TAG_LI:
-                    collectContent(child, out);
+                    collect_content(child, out);
             }
 
         } else if (child->type == LXB_DOM_NODE_TYPE_TEXT) {
@@ -243,7 +300,7 @@ static void collectContent(lxb_dom_node_t *node, std::string &out) {
     }
 }
 
-json indexLink(std::string url, std::string_view body) {
+json extract_meta_data(std::string url, std::string_view body) {
     json out;
 
     auto *doc = lxb_html_document_create();
@@ -254,12 +311,7 @@ json indexLink(std::string url, std::string_view body) {
     lxb_selectors_init(sel);
     lxb_html_document_parse(doc, (const lxb_char_t *)body.data(), body.size());
 
-    extractMetaTags(doc, out);
-
-    std::string content;
-    collectContent(lxb_dom_interface_node(doc->body), content);
-
-    out["content"] = content;
+    extract_meta_tags(doc, out);
 
     lxb_selectors_destroy(sel, true);
     lxb_css_parser_destroy(css, true);
@@ -268,7 +320,27 @@ json indexLink(std::string url, std::string_view body) {
     return out;
 }
 
-json extractLDJson(std::string_view body) {
+std::string extract_body_content(std::string_view body) {
+    auto *doc = lxb_html_document_create();
+    auto *css = lxb_css_parser_create();
+    auto *sel = lxb_selectors_create();
+
+    lxb_css_parser_init(css, nullptr);
+    lxb_selectors_init(sel);
+    lxb_html_document_parse(doc, (const lxb_char_t *)body.data(), body.size());
+
+    std::string content;
+    collect_content(lxb_dom_interface_node(doc->body), content);
+
+    lxb_selectors_destroy(sel, true);
+    lxb_css_parser_destroy(css, true);
+    lxb_html_document_destroy(doc);
+
+    static const std::regex r("\n|\\s{2,}");
+    return std::regex_replace(content, r, "");
+}
+
+json extract_linked_data(std::string_view body) {
     constexpr auto sel_str = "script";
 
     auto *doc = lxb_html_document_create();
@@ -322,7 +394,9 @@ json extractLDJson(std::string_view body) {
     return out;
 }
 
-drogon::Task<> Crawler::discoverSitemaps(std::string url, std::string source, std::string lastmod) {
+drogon::Task<> Crawler::discover_sitemaps(std::string url, std::string source, std::string lastmod) {
+    // spdlog::debug("Processing sitemap: {}", url);
+
     auto parsed = Utils().parseLink(url);
 
     auto client = drogon::HttpClient::newHttpClient(parsed.first, nullptr, false, false);
@@ -338,7 +412,7 @@ drogon::Task<> Crawler::discoverSitemaps(std::string url, std::string source, st
 
     if (status >= 300 && status < 400) {
         auto location = response->getHeader("Location");
-        co_return co_await discoverSitemaps(location, source, lastmod);
+        co_return co_await discover_sitemaps(location, source, lastmod);
     }
 
     if (status == 200) {
@@ -373,41 +447,39 @@ drogon::Task<> Crawler::discoverSitemaps(std::string url, std::string source, st
         }
 
         std::vector<drogon::Task<>> tasks;
+        auto limit = 2;
+        tasks.reserve(limit);
 
         for (const pugi::xpath_node node : doc.select_nodes("//sitemapindex/sitemap/loc")) {
             std::string loc = node.node().child_value();
             std::string lastmod = node.node().parent().child("lastmod").child_value();
-            tasks.push_back(std::move(discoverSitemaps(loc, "script", lastmod)));
+            tasks.push_back(std::move(discover_sitemaps(loc, "script", lastmod)));
+
+            if (tasks.size() >= limit) co_await drogon::when_all(std::move(tasks));
         }
 
-        co_return co_await drogon::when_all(std::move(tasks));
+        if (!tasks.empty()) co_await drogon::when_all(std::move(tasks));
+
+        co_return;
     }
 
     co_return;
 }
 
-drogon::Task<> Crawler::processLink(std::string url) {
+drogon::Task<> Crawler::process_link(std::string url) {
     try {
-        spdlog::debug("Processing link: {}", url);
+        co_return spdlog::debug("Processing link: {}", url);
 
         auto db = drogon::app().getDbClient();
 
-        auto links = Utils().parseLink(url);
+        auto request = createRequest(url);
 
-        auto client = drogon::HttpClient::newHttpClient(links.first, nullptr, false, false);
-        auto request = drogon::HttpRequest::newHttpRequest();
-
-        request->setMethod(drogon::HttpMethod::Get);
-        request->setPath(links.second);
-        request->addHeader("User-Agent", "Phoenix/0.1");
-        request->addHeader("Accept", "*/*");
-
-        auto response = co_await client->sendRequestCoro(request);
+        auto response = co_await request.first->sendRequestCoro(request.second);
         auto status = static_cast<int>(response->statusCode());
 
         if (status >= 300 && status < 400) {
             auto location = response->getHeader("Location");
-            co_return co_await processLink(location);
+            co_return co_await process_link(location);
         }
 
         if (status != 200) {
@@ -415,15 +487,20 @@ drogon::Task<> Crawler::processLink(std::string url) {
         }
 
         auto body = response->getBody();
-        auto indexed = indexLink(url, body);
+        auto meta = extract_meta_data(url, body);
 
-        auto result = extractLDJson(body);
-        auto posting = parseJobPosting(result);
+        auto image = meta.value("og:image", "");
+        auto title = meta.value("og:title", "");
+        auto description = meta.value("og:description", "");
 
-        auto image = indexed.value("og:image", "");
-        auto title = indexed.value("og:title", "");
-        auto description = indexed.value("og:description", "");
-        // auto content = indexed.value("content", "");
+        auto linked_data = extract_linked_data(body);
+        auto linked_data_str = parse_linked_data(linked_data);
+        auto body_content = extract_body_content(body);
+
+        co_await db->execSqlCoro(repo::update::url, image, title, description, linked_data_str, body_content, url);
+
+        auto posting = parse_job_posting(linked_data);
+        if (posting.title.empty()) co_return;
 
         auto jobTitle = posting.title;
         auto jobDescription = posting.description;
@@ -443,12 +520,9 @@ drogon::Task<> Crawler::processLink(std::string url) {
         auto salaryMax = posting.salaryMax;
         auto salaryPeriod = posting.salaryPeriod;
 
-        co_await db->execSqlCoro(repo::update::url, "processed", image, title, description, "", result.dump(), std::string(body), url);
-        if (!jobTitle.empty()) {
-            co_await db->execSqlCoro(repo::insert::job_posting, url, jobTitle, jobDescription, company, city, region, country,
-                                     jobLocationType, skills, qualifications, responsibilities, employmentType, datePosted, validThrough,
-                                     salaryCurrency, salaryMin, salaryMax, salaryPeriod);
-        }
+        co_await db->execSqlCoro(repo::insert::job_posting, url, jobTitle, jobDescription, company, city, region, country, jobLocationType,
+                                 skills, qualifications, responsibilities, employmentType, datePosted, validThrough, salaryCurrency,
+                                 salaryMin, salaryMax, salaryPeriod);
 
     } catch (std::exception &e) {
         spdlog::error("{}: {}", __PRETTY_FUNCTION__, e.what());
@@ -457,29 +531,17 @@ drogon::Task<> Crawler::processLink(std::string url) {
     co_return;
 }
 
-drogon::Task<> Crawler::processSitemap(std::string url) {
+drogon::Task<> Crawler::process_sitemap(std::string url) {
     try {
-        spdlog::debug("Processing sitemap: {}", url);
-
         auto parsed = Utils().parseLink(url);
+        auto request = createRequest(url);
 
-        auto domain = url;
-        Utils().getDomain(domain);
-
-        auto client = drogon::HttpClient::newHttpClient(parsed.first, nullptr, false, false);
-        auto request = drogon::HttpRequest::newHttpRequest();
-
-        request->setMethod(drogon::HttpMethod::Get);
-        request->setPath(parsed.second);
-        request->addHeader("User-Agent", "Phoenix/0.1");
-        request->addHeader("Accept", "*/*");
-
-        auto response = co_await client->sendRequestCoro(request);
+        auto response = co_await request.first->sendRequestCoro(request.second);
         auto status = static_cast<int>(response->statusCode());
 
         if (status >= 300 && status < 400) {
             auto location = response->getHeader("Location");
-            co_return co_await processSitemap(location);
+            co_return co_await process_sitemap(location);
         }
 
         auto db = drogon::app().getDbClient();
@@ -515,31 +577,8 @@ drogon::Task<> Crawler::processSitemap(std::string url) {
                 auto domain = loc;
                 Utils().getDomain(domain);
 
-                co_await db->execSqlCoro(repo::insert::url, loc, "discovered", domain, url, lastmod);
+                co_await db->execSqlCoro(repo::insert::url, loc, domain, url, lastmod);
             }
-        }
-
-        auto limit = 10;
-        auto result = co_await db->execSqlCoro(repo::select::urls, domain, limit);
-
-        auto tasks = std::vector<drogon::Task<>>();
-        tasks.reserve(limit);
-
-        for (const auto &row : result) {
-            auto id = row[0].as<std::string>();
-            auto url = row[1].as<std::string>();
-
-            tasks.push_back(processLink(url));
-
-            if (tasks.size() >= limit) {
-                co_await drogon::when_all(std::move(tasks));
-                tasks.clear();
-            };
-        }
-
-        if (!tasks.empty()) {
-            co_await drogon::when_all(std::move(tasks));
-            tasks.clear();
         }
     } catch (std::exception &e) {
         spdlog::error("{}: {}", __PRETTY_FUNCTION__, e.what());
@@ -548,60 +587,75 @@ drogon::Task<> Crawler::processSitemap(std::string url) {
     co_return;
 }
 
-drogon::Task<> Crawler::run() {
-    auto next = std::chrono::steady_clock::now();
+drogon::Task<> Crawler::daily_worker() {
+    for (auto next = std::chrono::steady_clock::now(); !shutdown_requested.load(); next += std::chrono::days(1)) {
+        while (std::chrono::steady_clock::now() <= next) co_await drogon::sleepCoro(drogon::app().getLoop(), 1.0);
 
-    while (!shutdown_requested.load()) {
-        auto now = std::chrono::steady_clock::now();
+        auto db = drogon::app().getDbClient();
+        {
+            std::vector<std::string> sitemaps;
+            sitemaps.reserve(3);
 
-        if (now >= next) {
-            next += std::chrono::minutes(15);
-            auto db = drogon::app().getDbClient("default");
+            sitemaps.push_back("https://www.jobberman.com/sitemap-listings-index-en.xml");
+            sitemaps.push_back("https://jobs.micro1.ai/sitemap.xml");
+            sitemaps.push_back("https://www.fuzu.com/nigeria/sitemap-index.xml.gz");
 
-            {
-                std::vector<std::string> links;
+            std::vector<drogon::Task<>> tasks;
+            tasks.reserve(sitemaps.size());
 
-                links.reserve(3);
-
-                links.push_back("https://www.jobberman.com/sitemap-listings-index-en.xml");
-                links.push_back("https://jobs.micro1.ai/sitemap.xml");
-                links.push_back("https://www.fuzu.com/nigeria/sitemap-index.xml.gz");
-
-                std::vector<drogon::Task<>> tasks;
-                tasks.reserve(links.size());
-
-                for (auto &&link : links) {
-                    tasks.push_back(discoverSitemaps(link));
-                }
-
-                co_await drogon::when_all(std::move(tasks));
+            for (auto &&sitemap : sitemaps) {
+                tasks.push_back(discover_sitemaps(sitemap));
             }
 
-            {
-                auto result = co_await db->execSqlCoro(repo::select::sitemaps);
+            co_await drogon::when_all(std::move(tasks));
+        }
+        {
+            auto result = co_await db->execSqlCoro(repo::select::sitemaps);
 
-                constexpr std::size_t max_concurrent_tasks = 2;
-                std::vector<drogon::Task<>> tasks;
-                tasks.reserve(max_concurrent_tasks);
+            constexpr std::size_t max_concurrent_tasks = 2;
+            std::vector<drogon::Task<>> tasks;
+            tasks.reserve(max_concurrent_tasks);
 
-                for (auto &&row : result) {
-                    auto url = row[0].as<std::string>();
-                    tasks.push_back(processSitemap(url));
+            for (auto &&row : result) {
+                auto sitemap = row[0].as<std::string>();
+                tasks.push_back(process_sitemap(sitemap));
 
-                    if (tasks.size() == max_concurrent_tasks) {
-                        co_await drogon::when_all(std::move(tasks));
-                        tasks.clear();
-                        tasks.reserve(max_concurrent_tasks);
-                    }
+                if (tasks.size() == max_concurrent_tasks) {
+                    co_await drogon::when_all(std::move(tasks));
+                    tasks.clear();
+                    tasks.reserve(max_concurrent_tasks);
                 }
-
-                if (!tasks.empty()) co_await drogon::when_all(std::move(tasks));
             }
         }
-
-        co_await drogon::sleepCoro(drogon::app().getLoop(), 1.0);
     }
 
-    spdlog::info("Returning from Crawler::run. Shutdown signal acquired.");
+    co_return;
+}
+
+drogon::Task<> Crawler::minute_worker() {
+    for (auto next = std::chrono::steady_clock::now(); !shutdown_requested.load();
+         next = std::chrono::steady_clock::now() + std::chrono::minutes(1)) {
+        while (std::chrono::steady_clock::now() <= next) co_await drogon::sleepCoro(drogon::app().getLoop(), 1.0);
+        auto db = drogon::app().getDbClient();
+
+        {
+            auto result = co_await db->execSqlCoro(repo::select::urls);
+            auto tasks = std::vector<drogon::Task<>>();
+            tasks.reserve(result.size());
+
+            for (const auto &row : result) {
+                auto url = row[0].as<std::string>();
+                tasks.push_back(process_link(url));
+            }
+
+            co_await drogon::when_all(std::move(tasks));
+        }
+    }
+
+    co_return;
+}
+
+drogon::Task<> Crawler::run() {
+    co_await drogon::when_all(daily_worker(), minute_worker());
     co_return;
 }

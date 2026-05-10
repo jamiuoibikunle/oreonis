@@ -13,23 +13,16 @@ static constexpr const char* schema_version = R"(
 }
 
 namespace select {
-static constexpr const char* sitemaps = R"(
-        SELECT url FROM sitemaps
-        ORDER BY source ASC, last_modified DESC
-    )";
+static constexpr const char* sitemaps = "SELECT url, ROW_NUMBER() OVER (PARTITION BY domain) AS rn FROM sitemaps ORDER BY rn";
 static constexpr const char* schema_version = "SELECT MAX(version_id) FROM schema_version";
-static constexpr const char* urls = R"(
-        SELECT id, url FROM discovered_urls
-        WHERE status = 'discovered' AND domain = ?
-        ORDER BY last_modified DESC
-        LIMIT ?;
-    )";
+static constexpr const char* urls =
+    R"(SELECT url FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY domain) AS rn FROM documents ORDER BY last_modified DESC, crawl_count ASC) WHERE rn <= 2 ORDER BY rn)";
 }  // namespace select
 
 namespace update {
 static constexpr const char* url = R"(
-        UPDATE discovered_urls
-        SET status = ?, image = ?, title = ?, description = ?, body = ?, linked_data = ?, raw_html = ?, updated_at = CURRENT_TIMESTAMP
+        UPDATE documents
+        SET crawl_count = crawl_count + 1, image = ?, title = ?, description = ?, linked_data = ?, body = ?, updated_at = CURRENT_TIMESTAMP
         WHERE url = ?
     )";
 }
@@ -48,8 +41,8 @@ static constexpr const char* schema_version = R"(
 )";
 
 static constexpr const char* url = R"(
-    INSERT OR IGNORE INTO discovered_urls (url, status, domain, source, last_modified)
-    VALUES (?, ?, ?, ?, ?)
+    INSERT OR IGNORE INTO documents (url, domain, source, last_modified)
+    VALUES (?, ?, ?, ?)
 )";
 static constexpr const char* sitemap = R"(
     INSERT INTO sitemaps (url, domain, source, last_modified)
