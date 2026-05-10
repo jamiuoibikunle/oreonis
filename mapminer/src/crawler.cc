@@ -468,10 +468,9 @@ drogon::Task<> Crawler::discover_sitemaps(std::string url, std::string source, s
 
 drogon::Task<> Crawler::process_link(std::string url) {
     try {
-        co_return spdlog::debug("Processing link: {}", url);
+        spdlog::debug("Processing link: {}", url);
 
         auto db = drogon::app().getDbClient();
-
         auto request = createRequest(url);
 
         auto response = co_await request.first->sendRequestCoro(request.second);
