@@ -32,6 +32,10 @@
 #include <trantor/utils/Utilities.h>
 
 #include <algorithm>
+#include <boost/iostreams/copy.hpp>
+#include <boost/iostreams/device/array.hpp>
+#include <boost/iostreams/filter/gzip.hpp>
+#include <boost/iostreams/filtering_stream.hpp>
 #include <chrono>
 #include <cstddef>
 #include <cstdlib>
@@ -40,9 +44,9 @@
 #include <nlohmann/json.hpp>
 #include <pugixml.hpp>
 #include <regex>
+#include <sstream>
 #include <string>
 #include <string_view>
-
 #include <utility>
 #include <vector>
 
@@ -345,11 +349,27 @@ drogon::Task<> Crawler::discoverSitemaps(std::string url, std::string source, st
 
         co_await client->execSqlCoro(repo::insert::sitemap, url, domain, source, lastmod);
 
+        std::string body;
+
+        if (response->getHeader("content-type") != "application/gzip") {
+            body = response->body();
+        } else {
+            namespace bio = boost::iostreams;
+            bio::filtering_istream in;
+
+            in.push(bio::gzip_decompressor());
+            in.push(bio::array_source(response->body().data(), response->body().size()));
+
+            std::ostringstream decompressed;
+            bio::copy(in, decompressed);
+            body = decompressed.str();
+        }
+
         pugi::xml_document doc;
-        pugi::xml_parse_result result = doc.load_buffer(response->body().data(), response->body().size());
+        pugi::xml_parse_result result = doc.load_buffer(body.data(), body.size());
 
         if (!result) {
-            co_return spdlog::error("XML parsing error for {}{}: {}", url, parsed.second, result.description());
+            co_return spdlog::error("XML parsing error for {}: {}", url, result.description());
         }
 
         std::vector<drogon::Task<>> tasks;
@@ -400,10 +420,10 @@ drogon::Task<> Crawler::processLink(std::string url) {
         auto result = extractLDJson(body);
         auto posting = parseJobPosting(result);
 
-        auto image = indexed.at("og:image").get<std::string>();
-        auto title = indexed.at("og:title").get<std::string>();
-        auto description = indexed.at("og:description").get<std::string>();
-        auto content = indexed.at("content").get<std::string>();
+        auto image = indexed.value("og:image", "");
+        auto title = indexed.value("og:title", "");
+        auto description = indexed.value("og:description", "");
+        // auto content = indexed.value("content", "");
 
         auto jobTitle = posting.title;
         auto jobDescription = posting.description;
@@ -423,13 +443,13 @@ drogon::Task<> Crawler::processLink(std::string url) {
         auto salaryMax = posting.salaryMax;
         auto salaryPeriod = posting.salaryPeriod;
 
-        if (posting.title.empty()) co_return;
+        co_await db->execSqlCoro(repo::update::url, "processed", image, title, description, "", result.dump(), std::string(body), url);
+        if (!jobTitle.empty()) {
+            co_await db->execSqlCoro(repo::insert::job_posting, url, jobTitle, jobDescription, company, city, region, country,
+                                     jobLocationType, skills, qualifications, responsibilities, employmentType, datePosted, validThrough,
+                                     salaryCurrency, salaryMin, salaryMax, salaryPeriod);
+        }
 
-        co_await db->execSqlCoro(repo::insert::job_posting, url, jobTitle, jobDescription, company, city, region, country, jobLocationType,
-                                 skills, qualifications, responsibilities, employmentType, datePosted, validThrough, salaryCurrency,
-                                 salaryMin, salaryMax, salaryPeriod);
-
-        co_await db->execSqlCoro(repo::update::url, "processed", image, title, description, content, result.dump(), std::string(body), url);
     } catch (std::exception &e) {
         spdlog::error("{}: {}", __PRETTY_FUNCTION__, e.what());
     }
@@ -464,9 +484,25 @@ drogon::Task<> Crawler::processSitemap(std::string url) {
 
         auto db = drogon::app().getDbClient();
 
+        std::string body;
+
+        if (response->getHeader("content-type") != "application/gzip") {
+            body = response->body();
+        } else {
+            namespace bio = boost::iostreams;
+            bio::filtering_istream in;
+
+            in.push(bio::gzip_decompressor());
+            in.push(bio::array_source(response->body().data(), response->body().size()));
+
+            std::ostringstream decompressed;
+            bio::copy(in, decompressed);
+            body = decompressed.str();
+        }
+
         if (status == 200) {
             pugi::xml_document doc;
-            pugi::xml_parse_result result = doc.load_buffer(response->body().data(), response->body().size());
+            pugi::xml_parse_result result = doc.load_buffer(body.data(), body.size());
 
             if (!result) {
                 co_return spdlog::error("XML parsing error for {}: {}", url, result.description());
@@ -513,8 +549,6 @@ drogon::Task<> Crawler::processSitemap(std::string url) {
 }
 
 drogon::Task<> Crawler::run() {
-    co_await processLink("https://jobs.micro1.ai/post/4d6605e7-2545-4ad4-b6a4-679f9e4de765");
-
     auto next = std::chrono::steady_clock::now();
 
     while (!shutdown_requested.load()) {
@@ -525,7 +559,14 @@ drogon::Task<> Crawler::run() {
             auto db = drogon::app().getDbClient("default");
 
             {
-                auto links = {"https://www.jobberman.com/sitemap-listings-index-en.xml", "https://jobs.micro1.ai/sitemap.xml"};
+                std::vector<std::string> links;
+
+                links.reserve(3);
+
+                links.push_back("https://www.jobberman.com/sitemap-listings-index-en.xml");
+                links.push_back("https://jobs.micro1.ai/sitemap.xml");
+                links.push_back("https://www.fuzu.com/nigeria/sitemap-index.xml.gz");
+
                 std::vector<drogon::Task<>> tasks;
                 tasks.reserve(links.size());
 
