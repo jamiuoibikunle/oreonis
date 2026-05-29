@@ -16,4 +16,32 @@
     h3 {
         @apply text-2xl font-medium;
     }
+
+    button {
+        @apply cursor-pointer;
+    }
+
+    ul {
+        @apply list-disc pl-5;
+    }
+
+    .description {
+        @apply leading-relaxed flex flex-col gap-2;
+    }
+
+    .description strong {
+        @apply font-normal uppercase;
+    }
+
+    *::-webkit-scrollbar {
+        @apply w-2;
+    }
+
+    *::-webkit-scrollbar-track {
+        @apply rounded-full;
+    }
+
+    *::-webkit-scrollbar-thumb {
+        @apply rounded-full bg-gray-300;
+    }
 }

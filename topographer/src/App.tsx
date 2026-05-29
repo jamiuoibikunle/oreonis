@@ -1,13 +1,13 @@
 import { Header } from "./components/Header";
-import { Filter } from "./components/Filter";
 import { Jobs } from "./views/Jobs";
 
 const App = () => {
   return (
-    <div className="">
+    <div className="h-dvh overflow-clip">
       <Header />
-      <Filter />
-      <Jobs />
+      <div className="flex-1 min-h-0">
+        <Jobs />
+      </div>
     </div>
   );
 };
