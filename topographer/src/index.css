@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-    --font-montserrat: "Montserrat", sans-serif;
+    --font-poppins: "Poppins", sans-serif;
 }
 
 @layer base {
     body {
-        @apply font-montserrat;
+        @apply font-poppins bg-blue-50;
     }
 
     h2 {
