@@ -1,0 +1,16 @@
+services:
+  mapminer:
+    build: ./mapminer
+    container_name: mapminer
+    volumes:
+      - ./database:/usr/src/app/database
+
+  graphgopher:
+    build: ./graphgopher
+    container_name: graphgopher
+    depends_on:
+      - mapminer
+    ports:
+      - "8082:8082"
+    volumes:
+      - ./database:/database
