@@ -3,7 +3,7 @@ name: Docker CI/CD for mapminer
 on:
   push:
     paths:
-      - mapminer
+      - "mapminer/**"
     branches: ["main"]
 
 jobs:
