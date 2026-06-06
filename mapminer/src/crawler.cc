@@ -395,8 +395,6 @@ json extract_linked_data(std::string_view body) {
 }
 
 drogon::Task<> Crawler::discover_sitemaps(std::string url, std::string source, std::string lastmod) {
-    // spdlog::debug("Processing sitemap: {}", url);
-
     auto parsed = Utils().parseLink(url);
 
     auto client = drogon::HttpClient::newHttpClient(parsed.first, nullptr, false, false);
@@ -467,10 +465,11 @@ drogon::Task<> Crawler::discover_sitemaps(std::string url, std::string source, s
 }
 
 drogon::Task<> Crawler::process_link(std::string url) {
+    auto db = drogon::app().getDbClient();
+
     try {
         spdlog::debug("Processing link: {}", url);
 
-        auto db = drogon::app().getDbClient();
         auto request = createRequest(url);
 
         auto response = co_await request.first->sendRequestCoro(request.second);
@@ -525,6 +524,7 @@ drogon::Task<> Crawler::process_link(std::string url) {
 
     } catch (std::exception &e) {
         spdlog::error("{}: {}", __PRETTY_FUNCTION__, e.what());
+        db->execSqlSync(repo::update::up_document_crawl_count, url);
     }
 
     co_return;
@@ -611,7 +611,7 @@ drogon::Task<> Crawler::daily_worker() {
         {
             auto result = co_await db->execSqlCoro(repo::select::sitemaps);
 
-            constexpr std::size_t max_concurrent_tasks = 2;
+            constexpr std::size_t max_concurrent_tasks = 5;
             std::vector<drogon::Task<>> tasks;
             tasks.reserve(max_concurrent_tasks);
 
@@ -633,7 +633,7 @@ drogon::Task<> Crawler::daily_worker() {
 
 drogon::Task<> Crawler::minute_worker() {
     for (auto next = std::chrono::steady_clock::now(); !shutdown_requested.load();
-         next = std::chrono::steady_clock::now() + std::chrono::minutes(1)) {
+         next = std::chrono::steady_clock::now() + std::chrono::seconds(15)) {
         while (std::chrono::steady_clock::now() <= next) co_await drogon::sleepCoro(drogon::app().getLoop(), 1.0);
         auto db = drogon::app().getDbClient();
 

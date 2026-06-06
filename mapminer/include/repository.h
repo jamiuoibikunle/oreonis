@@ -16,7 +16,7 @@ namespace select {
 static constexpr const char* sitemaps = "SELECT url, ROW_NUMBER() OVER (PARTITION BY domain) AS rn FROM sitemaps ORDER BY rn";
 static constexpr const char* schema_version = "SELECT MAX(version_id) FROM schema_version";
 static constexpr const char* urls =
-    R"(SELECT url FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY domain ORDER BY last_modified DESC, crawl_count ASC) AS rn FROM documents) WHERE rn <= 2 ORDER BY rn)";
+    R"(SELECT url FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY domain ORDER BY crawl_count ASC, last_modified DESC) AS rn FROM documents) WHERE rn <= 10 ORDER BY rn)";
 }  // namespace select
 
 namespace update {
@@ -25,7 +25,12 @@ static constexpr const char* url = R"(
         SET crawl_count = crawl_count + 1, image = ?, title = ?, description = ?, linked_data = ?, body = ?, updated_at = CURRENT_TIMESTAMP
         WHERE url = ?
     )";
-}
+static constexpr const char* up_document_crawl_count = R"(
+        UPDATE documents
+        SET crawl_count = crawl_count + 1, updated_at = CURRENT_TIMESTAMP
+        WHERE url = ?
+    )";
+}  // namespace update
 
 namespace insert {
 static constexpr const char* job_posting = R"(
