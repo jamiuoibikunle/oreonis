@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "mapminer/**"
+      - ".github/workflows/mapminer.yaml"
     branches: ["main"]
 
 jobs:
@@ -24,7 +25,7 @@ jobs:
       - name: Build & push
         uses: docker/build-push-action@v5
         with:
-          context: .
+          context: mapminer
           push: true
           no-cache: true
           tags: ${{ secrets.DOCKER_HUB_USERNAME }}/mapminer:latest, ${{ secrets.DOCKER_HUB_USERNAME }}/mapminer:0.0.1
