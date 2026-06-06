@@ -38,6 +38,4 @@ COPY --from=build /usr/src/app/build/Release/mapminer /usr/src/app/
 COPY --from=build /usr/src/app/config/ /usr/src/app/config/
 COPY --from=build /usr/src/app/migrations/ /usr/src/app/migrations/
 
-VOLUME ["/usr/src/app/database"]
-
 CMD ["./mapminer", "./config/database.json"]
