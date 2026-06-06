@@ -3,9 +3,6 @@ package database
 import (
 	"database/sql"
 	"embed"
-	"log/slog"
-
-	"github.com/pressly/goose/v3"
 )
 
 type Database struct {
@@ -16,7 +13,7 @@ type Database struct {
 var migrations embed.FS
 
 func New(path string) (*Database, error) {
-	conn, err := sql.Open("sqlite3", path)
+	conn, err := sql.Open("sqlite", path)
 	if err != nil {
 		return nil, err
 	}
@@ -26,20 +23,6 @@ func New(path string) (*Database, error) {
 	}
 
 	return &Database{conn}, nil
-}
-
-func Migrate(db *Database) error {
-	goose.SetBaseFS(migrations)
-
-	if err := goose.SetDialect("sqlite3"); err != nil {
-		slog.Error("Database", "error", err.Error())
-	}
-
-	if err := goose.Up(db.conn, "migrations"); err != nil {
-		slog.Error("Database", "error", err.Error())
-	}
-
-	return nil
 }
 
 func (db *Database) Close() error {
