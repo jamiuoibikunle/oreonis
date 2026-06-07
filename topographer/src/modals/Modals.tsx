@@ -27,7 +27,7 @@ const ModalContent = () => {
   const state = useSelector((state: RootState) => state.modal);
   const dispatch = useDispatch();
 
-  const [params, setParams] = useSearchParams();
+  const [, setParams] = useSearchParams();
 
   const contents = {
     search: <SearchModal />,
@@ -45,7 +45,7 @@ const ModalContent = () => {
         <BsX size={28} color="black" />
       </button>
 
-      {contents[state.name]}
+      {contents[state.name as keyof typeof contents]}
     </div>
   );
 };

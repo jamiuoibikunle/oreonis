@@ -1,35 +1,52 @@
+import { useRef } from "react";
 import { CiCompass1, CiSearch } from "react-icons/ci";
 import { useDispatch } from "react-redux";
-import { openModal } from "../store/modal";
+import { handleSearchInput } from "../store/search";
 import { useSearchParams } from "react-router-dom";
+import { toast } from "react-toastify";
 
 export const Header = () => {
   const dispatch = useDispatch();
-  const [params, setParams] = useSearchParams();
+  const timeout = useRef(0);
+
+  const [searchParams] = useSearchParams();
+
+  const triggerComingShortly = () =>
+    toast("Feature coming soon", { position: "bottom-left" });
 
   return (
-    <div className="bg-taupe-900 text-white p-5 flex items-center justify-between gap-20">
-      <p className="flex items-center gap-5">
+    <div className="bg-white text-gray-900 px-5 py-2 flex items-center justify-between gap-32 sticky top-0 *:shrink-0 z-20 border-b border-blue-50">
+      <p className="flex items-center gap-5 text-blue-500">
         <CiCompass1 size={30} />
-        <span>Topographer</span>
+        <span className="font-semibold">Topographer</span>
       </p>
       <section className="flex items-center gap-10">
-        <a href="/">Find job</a>
-        <a href="/">Messages</a>
-        <a href="/">Hiring</a>
-        <a href="/">Community</a>
-        <a href="/">FAQ</a>
+        <button onClick={triggerComingShortly}>Jobs</button>
+        <button onClick={triggerComingShortly}>Scholarships</button>
+        <button onClick={triggerComingShortly}>Saved</button>
       </section>
-      <section className="flex items-center gap-5">
-        <button
-          className="h-10 aspect-square flex items-center justify-center border border-white/25 rounded-full p-1 text-white/85"
-          onClick={() => {
-            dispatch(openModal("search"));
-            setParams({ search: "" }, { replace: true });
+      <section className="flex-1 inline-flex gap-5 bg-blue-50 rounded-full py-3 px-5">
+        <CiSearch size={25} />
+        <input
+          type="text"
+          name="search"
+          id="search"
+          placeholder="Search for job posts, scholarships, etc"
+          className="w-full focus:border-none focus:outline-none"
+          defaultValue={searchParams.get("search") || ""}
+          onChange={(e) => {
+            clearTimeout(timeout.current);
+
+            timeout.current = setTimeout(
+              () => dispatch(handleSearchInput(e.target.value)),
+              1000,
+            ) as unknown as number;
           }}
-        >
-          <CiSearch size={25} />
-        </button>
+        />
+      </section>
+      <section className="inline-flex items-center gap-5">
+        <button onClick={triggerComingShortly}>Login</button>
+        <button onClick={triggerComingShortly}>Sign Up</button>
       </section>
     </div>
   );

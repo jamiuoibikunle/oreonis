@@ -1,160 +1,263 @@
-import axios from "axios";
+import { BsBookmark, BsChevronDown } from "react-icons/bs";
+import { Header } from "../components/Header";
+import { GoLocation } from "react-icons/go";
+import { MdWorkOutline } from "react-icons/md";
+import { CiMoneyCheck1 } from "react-icons/ci";
+import { PiStackSimpleFill } from "react-icons/pi";
 import { useEffect, useState } from "react";
-import { CiBookmark } from "react-icons/ci";
-import { MdSort } from "react-icons/md";
-import { ENDPOINTS } from "../utils/endpoints.config";
+import { endpoints } from "../endpoints";
+import axios from "axios";
+import { useDispatch, useSelector } from "react-redux";
+import type { RootState } from "../store";
+import { handlePageChange } from "../store/search";
+import { toast, ToastContainer } from "react-toastify";
+import { useNavigate } from "react-router-dom";
+import { parseDatesAsPayload } from "../utils/dates";
 
 export const Jobs = () => {
-  const [data, setData] = useState<Job[]>([]);
-  // const [loading, setLoading] = useState(false);
+  const searchSelector = useSelector((state: RootState) => state.search);
+  const dispatch = useDispatch();
+
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [total, setTotal] = useState(0);
 
   useEffect(() => {
-    const handleFetch = async () => {
-      try {
-        const { data } = await axios.get(ENDPOINTS.JOB_ENDPOINT);
-        setData(data.data || []);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        // setLoading(false);
-      }
+    const fetchJobs = async () => {
+      const { data } = await axios.get(endpoints.base + "/api/jobs", {
+        params: {
+          page: searchSelector.page,
+          limit: searchSelector.limit,
+          search: searchSelector.search,
+        },
+      });
+
+      setJobs(data.data);
+      setTotal(data.total);
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
-    handleFetch();
-  }, []);
+    fetchJobs();
+  }, [searchSelector]);
+
   return (
-    <div className="px-5 py-10 flex gap-5 relative h-screen">
-      <div className="flex flex-col gap-5 w-full max-w-70 shrink-0">
-        <div className="w-full p-5 bg-taupe-900 text-white rounded-xl">
-          <h2 className="py-20 text-3xl leading-snug font-medium">
-            Get your next profession with Topographer
-          </h2>
-          <button className="bg-cyan-300 text-black p-3 w-full rounded-full">
-            Learn More
-          </button>
-        </div>
-        <div className="flex flex-col gap-5">
-          <h3>Filters</h3>
-          <div className="flex flex-col gap-5">
-            <p>Working schedule</p>
-            {[
-              "Full time",
-              "Part time",
-              "Internship",
-              "Project work",
-              "Volunteering",
-            ].map((item, index) => (
-              <label className="flex items-center gap-5" key={index}>
+    <div className="min-h-dvh">
+      <ToastContainer />
+      <Header />
+      <div className="flex-1 p-5 flex gap-5">
+        <section
+          className="bg-white rounded-md border border-gray-200 w-full max-w-100 flex-1 flex flex-col gap-4 hover:opacity-50 duration-150 cursor-not-allowed"
+          onClick={(e) => {
+            e.preventDefault();
+            toast("Filters coming soon", { position: "bottom-left" });
+          }}
+        >
+          <div className="p-6 flex items-center justify-between border-b border-gray-200">
+            <p className="font-semibold">Filters</p>
+            <button className="text-blue-500">Reset</button>
+          </div>
+          <div className="border-b border-gray-200 py-6 flex flex-col gap-5">
+            <button className="w-full px-6 flex items-center justify-between">
+              <p>Salary Range</p>
+              <BsChevronDown size={20} className="rotate-180" />
+            </button>
+            <div className="flex flex-col gap-5 px-6">
+              <section className="inline-grid grid-cols-2 gap-5 items-center">
+                <div className="p-3 bg-blue-50 border border-gray-300 rounded-md">
+                  <p>Min.</p>
+                  <input
+                    type="text"
+                    name="min"
+                    id="min"
+                    defaultValue="$80k"
+                    className="w-full focus:border-none focus:outline-none"
+                  />
+                </div>
+                <div className="p-3 bg-blue-50 border border-gray-300 rounded-md">
+                  <p>Max.</p>
+                  <input
+                    type="text"
+                    name="min"
+                    id="min"
+                    defaultValue="$300k"
+                    className="w-full focus:border-none focus:outline-none"
+                  />
+                </div>
+              </section>
+            </div>
+          </div>
+          <div className="border-b border-gray-200 py-6 flex flex-col gap-5">
+            <button className="w-full px-6 flex items-center justify-between">
+              <p>Job Type</p>
+              <BsChevronDown size={20} className="rotate-180" />
+            </button>
+            <div className="flex flex-col gap-5 px-6">
+              <div className="flex items-center gap-3 cursor-pointer">
                 <input
                   type="checkbox"
-                  className="w-5 h-5 appearance-none rounded border-2 border-gray-300 checked:bg-taupe-900 checked:border-taupe-900 cursor-pointer focus:ring-2 focus:ring-taupe-900 focus:ring-offset-0"
+                  name="Full-time"
+                  id="full-time"
+                  className="appearance-none w-5 aspect-square border border-gray-300 rounded-xs checked:border-blue-500 checked:bg-blue-500"
                 />
-                <span>{item}</span>
-              </label>
-            ))}
-          </div>
-          <div className="flex flex-col gap-5">
-            <p>Employment type</p>
-            {[
-              "Full day",
-              "Flexible schedule",
-              "Shift work",
-              "Distant work",
-            ].map((item, index) => (
-              <label className="flex items-center gap-5" key={index}>
+                <label htmlFor="full-time">Full-time</label>
+              </div>
+              <div className="flex items-center gap-3 cursor-pointer">
                 <input
                   type="checkbox"
-                  className="w-5 h-5 appearance-none rounded border-2 border-gray-300 checked:bg-taupe-900 checked:border-taupe-900 cursor-pointer focus:ring-2 focus:ring-taupe-900 focus:ring-offset-0"
+                  name="Internship"
+                  id="internship"
+                  className="appearance-none w-5 aspect-square border border-gray-300 rounded-xs checked:border-blue-500 checked:bg-blue-500"
                 />
-                <span>{item}</span>
-              </label>
-            ))}
+                <label htmlFor="internship">Internship</label>
+              </div>
+              <div className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="Part-time"
+                  id="part-time"
+                  className="appearance-none w-5 aspect-square border border-gray-300 rounded-xs checked:border-blue-500 checked:bg-blue-500"
+                />
+                <label htmlFor="part-time">Part-time</label>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-      <div className="flex flex-col gap-5">
-        <section className="flex items-center justify-between">
-          <h2>Recommended jobs</h2>
-          <button className="flex items-center gap-5">
-            <span>Sort by: Last updated</span>
-            <MdSort size={20} />
-          </button>
         </section>
-        <section className="grid grid-cols-3 gap-10 overflow-auto pb-60">
-          {data.map((job, i) => (
-            <JobCard key={i} job={job} />
+        <section className="flex-1 grid grid-cols-3 gap-4">
+          {jobs.map((job, key) => (
+            <JobCard job={job} key={key} />
           ))}
+
+          <CallToAction />
+          <div className="p-5 bg-white col-span-3 inline-flex gap-5 justify-between">
+            <button
+              onClick={() =>
+                dispatch(handlePageChange(Math.max(searchSelector.page - 1, 1)))
+              }
+            >
+              Prev
+            </button>
+            <p>
+              Showing {(searchSelector.page - 1) * searchSelector.limit + 1} -{" "}
+              {searchSelector.page * searchSelector.limit} of {total}
+            </p>
+            <button
+              onClick={() =>
+                dispatch(
+                  handlePageChange(Math.min(searchSelector.page + 1, 10)),
+                )
+              }
+            >
+              Next
+            </button>
+          </div>
         </section>
       </div>
     </div>
   );
 };
 
+const CallToAction = () => {
+  return (
+    <div className="p-5 col-start-3 row-start-1 bg-blue-500 text-white flex flex-col justify-around gap-4 rounded-md">
+      <p className="font-semibold">Never Miss The Latest Jobs</p>
+      <p>
+        Be the first to get latest jobs right to your inbox. We'll send you the
+        latest and greatest jobs that match your criteria everyday
+      </p>
+      <button className="bg-white text-blue-500 p-4 rounded-md">
+        Keep me updated
+      </button>
+    </div>
+  );
+};
+
 const JobCard = ({ job }: { job: Job }) => {
-  const [random] = useState(() =>
-    Math.random().toString(16).slice(2, 8).padEnd(6, "0"),
+  const datesPayload = parseDatesAsPayload(
+    new Date(job.valid_through),
+    new Date(job.date_posted),
   );
 
-  const handleFormat = (currency: string, value: number) =>
-    new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: currency,
-    }).format(value);
+  const navigate = useNavigate();
 
   return (
-    <div className="border border-gray-300 rounded-xl p-2 flex flex-col gap-3">
-      <section
-        className="flex flex-col gap-4 p-4 rounded-xl"
-        style={{ backgroundColor: "#" + random + "30" }}
-      >
-        <div className="flex items-stretch justify-between">
-          <p className="bg-white flex items-center px-4 rounded-full">
-            {new Date(job.date_posted).toLocaleDateString("en-US", {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-            })}
-          </p>
-          <button className="h-10 aspect-square flex items-center justify-center rounded-full bg-white">
-            <CiBookmark size={20} />
+    <div className="cursor-pointer bg-white border border-gray-200 rounded-md p-4 flex flex-col gap-5">
+      <section className="flex items-center gap-4">
+        <PiStackSimpleFill size={20} />
+        <div className="w-full">
+          <button
+            onClick={() => {
+              navigate({
+                pathname: "/jobs/" + job.id,
+                search: "?return=" + location.pathname,
+              });
+            }}
+            className="font-semibold text-left"
+          >
+            <span className="line-clamp-1">{job.title}</span>
           </button>
+          <p className="line-clamp-1">{job.company}</p>
         </div>
-        <p>{job.company}</p>
-        <h3>{job.title}</h3>
+        <button className="p-3">
+          <BsBookmark size={20} />
+        </button>
+      </section>
+      <section className="flex items-center gap-3">
+        <GoLocation size={20} />
+        <p>
+          {!job.city && !job.country
+            ? "Remote"
+            : job.city && `${job.city}, ` + job.country}
+        </p>
+      </section>
+      <section className="flex items-center gap-3">
+        <div className="inline-flex items-center gap-3">
+          <MdWorkOutline size={20} />
+          <p className="line-clamp-1">
+            {job.qualifications || "Experience unspecified"}
+          </p>
+        </div>
+        <div className="inline-flex items-center gap-3">
+          <CiMoneyCheck1
+            size={20}
+            style={{
+              visibility:
+                job.salary_max > 0 || job.salary_min > 0 ? "visible" : "hidden",
+            }}
+          />
+          <p className="line-clamp-1">
+            {job.salary_min > 0 &&
+              `${new Intl.NumberFormat("en-US", { currency: job.salary_currency || "NGN", style: "currency" }).format(job.salary_min)} - `}{" "}
+            {job.salary_max > 0 &&
+              new Intl.NumberFormat("en-US", {
+                currency: job.salary_currency,
+              }).format(job.salary_max)}
+          </p>
+        </div>
+      </section>
+      <section className="relative w-full bg-gray-200 h-2 rounded-full overflow-clip">
         <div
-          className="description line-clamp-5"
-          dangerouslySetInnerHTML={{ __html: job.description }}
+          className="absolute inset-0 rounded-full"
+          style={{
+            visibility: isNaN(datesPayload.delta) ? "hidden" : "visible",
+            backgroundColor: !datesPayload.closed ? "#3b82f6" : "#ef4444",
+            width: `${datesPayload.delta * 100}%`,
+          }}
         ></div>
       </section>
-      <section className="flex items-center justify-between p-4">
-        <aside className="flex flex-col gap-2">
-          <p className="font-semibold">
-            {job.salary_currency.length == 0
-              ? ""
-              : handleFormat(job.salary_currency, job.salary_min) +
-                " - " +
-                handleFormat(job.salary_currency, job.salary_max) +
-                "/" +
-                job.salary_period}
-          </p>
-          <p>
-            <span>Expires: </span>
-            <span>
-              {new Date(job.valid_through).toLocaleDateString("en-US", {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-              })}
-            </span>
-          </p>
-        </aside>
-        <a
-          href={job.url}
-          target="_blank"
-          className="bg-taupe-900 text-white rounded-full py-2 px-5"
-        >
-          Details
-        </a>
+      <section className="flex items-center justify-between">
+        <p style={{ color: !datesPayload.closed ? "" : "#ef4444" }}>
+          {!datesPayload.closed
+            ? `${datesPayload.remaining} days to go`
+            : "Position closed"}
+        </p>
+        <p>
+          Posted{" "}
+          {new Date(job.date_posted).toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "short",
+            day: "2-digit",
+          })}
+        </p>
       </section>
     </div>
   );

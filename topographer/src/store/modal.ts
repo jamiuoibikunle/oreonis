@@ -4,7 +4,7 @@ const modalSlice = createSlice({
   name: "modal",
   initialState: {
     isOpen: false,
-    name: "",
+    name: "search",
   },
   reducers: {
     openModal(state, action) {
