@@ -1,3 +1,6 @@
 export const endpoints = {
-  base: "http://127.0.0.1:8082",
+  base:
+    import.meta.env["ENVIRONMENT"] == "development"
+      ? "http://localhost:8082"
+      : "https://crawler.jamiuibikunle.top",
 };
