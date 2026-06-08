@@ -592,7 +592,7 @@ drogon::Task<> Crawler::daily_worker() {
         auto db = drogon::app().getDbClient();
         {
             std::vector<std::string> sitemaps;
-            sitemaps.reserve(3);
+            sitemaps.reserve(4);
 
             sitemaps.push_back("https://www.jobberman.com/sitemap-listings-index-en.xml");
             sitemaps.push_back("https://jobs.micro1.ai/sitemap.xml");
@@ -611,7 +611,7 @@ drogon::Task<> Crawler::daily_worker() {
         {
             auto result = co_await db->execSqlCoro(repo::select::sitemaps);
 
-            constexpr std::size_t max_concurrent_tasks = 5;
+            constexpr std::size_t max_concurrent_tasks = 2;
             std::vector<drogon::Task<>> tasks;
             tasks.reserve(max_concurrent_tasks);
 
