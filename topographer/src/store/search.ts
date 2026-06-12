@@ -16,6 +16,7 @@ const searchSlice = createSlice({
     handleSearchInput: (state, action) => {
       state.search = action.payload;
       searchParams.set("search", action.payload);
+      searchParams.set("page", "1");
       window.location.search = searchParams.toString();
     },
     handlePageChange: (state, action) => {
