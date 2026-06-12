@@ -138,7 +138,7 @@ export const Jobs = () => {
             </button>
             <p>
               Showing {(searchSelector.page - 1) * searchSelector.limit + 1} -{" "}
-              {searchSelector.page * searchSelector.limit} of {total}
+              {searchSelector.page * searchSelector.limit} of many
             </p>
             <button
               onClick={() =>
