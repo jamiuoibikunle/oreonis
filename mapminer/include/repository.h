@@ -21,23 +21,23 @@ static constexpr const char* urls =
 
 namespace update {
 static constexpr const char* url = R"(
-        UPDATE documents
-        SET crawl_count = crawl_count + 1, image = ?, title = ?, description = ?, linked_data = ?, body = ?, updated_at = CURRENT_TIMESTAMP
-        WHERE url = ?
+    UPDATE documents
+    SET crawl_count = crawl_count + 1, image = ?, title = ?, description = ?, linked_data = ?, body = ?, updated_at = CURRENT_TIMESTAMP
+    WHERE url = ?
     )";
 static constexpr const char* up_document_crawl_count = R"(
-        UPDATE documents
-        SET crawl_count = crawl_count + 1, updated_at = CURRENT_TIMESTAMP
-        WHERE url = ?
+    UPDATE documents
+    SET crawl_count = crawl_count + 1, updated_at = CURRENT_TIMESTAMP
+    WHERE url = ?
     )";
 }  // namespace update
 
 namespace insert {
 static constexpr const char* job_posting = R"(
-        INSERT INTO job_postings (url, title, description, company, city, region, country, job_location_type, skills, qualifications, responsibilities, employment_type, date_posted, valid_through, salary_currency, salary_min, salary_max, salary_period)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT
-        DO UPDATE SET updated_at = CURRENT_TIMESTAMP
+    INSERT INTO job_postings (url, title, description, company, city, region, country, job_location_type, skills, qualifications, responsibilities, employment_type, date_posted, valid_through, salary_currency, salary_min, salary_max, salary_period)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT
+    DO UPDATE SET updated_at = CURRENT_TIMESTAMP
     )";
 
 static constexpr const char* schema_version = R"(
