@@ -74,7 +74,7 @@ func SetupRoutes(app *fiber.App, db *database.Database) {
 				FROM
 					(SELECT url, bm25(documents_fts, 0.5, 10.0, 5.0, 5.0, 2.5) FROM documents_fts WHERE documents_fts MATCH $3 ORDER BY rank) fts
 					INNER JOIN job_postings jp ON jp.url = fts.url
-				ORDER BY jp.date_posted DESC LIMIT $1 OFFSET $2
+				LIMIT $1 OFFSET $2
 			`
 
 			result, err := db.Get().Query(query, params.Limit, (params.Page-1)*params.Limit, params.Search)
