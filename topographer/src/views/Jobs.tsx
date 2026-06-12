@@ -19,7 +19,7 @@ export const Jobs = () => {
   const dispatch = useDispatch();
 
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [total, setTotal] = useState(0);
+  const [, setTotal] = useState(0);
 
   useEffect(() => {
     const fetchJobs = async () => {
