@@ -633,7 +633,7 @@ drogon::Task<> Crawler::daily_worker() {
 
 drogon::Task<> Crawler::minute_worker() {
     for (auto next = std::chrono::steady_clock::now(); !shutdown_requested.load();
-         next = std::chrono::steady_clock::now() + std::chrono::seconds(15)) {
+         next = std::chrono::steady_clock::now() + std::chrono::minutes(1)) {
         while (std::chrono::steady_clock::now() <= next) co_await drogon::sleepCoro(drogon::app().getLoop(), 1.0);
         auto db = drogon::app().getDbClient();
 
