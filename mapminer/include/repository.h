@@ -16,7 +16,7 @@ namespace select {
 static constexpr const char* sitemaps = "SELECT url, ROW_NUMBER() OVER (PARTITION BY domain) AS rn FROM sitemaps ORDER BY rn";
 static constexpr const char* schema_version = "SELECT MAX(version_id) FROM schema_version";
 static constexpr const char* urls =
-    R"(SELECT url FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY domain ORDER BY crawl_count ASC, last_modified DESC) AS rn FROM documents) WHERE rn <= 2 ORDER BY rn)";
+    R"(SELECT url FROM (SELECT url, ROW_NUMBER() OVER (PARTITION BY domain ORDER BY crawl_count ASC, last_modified DESC) AS rn FROM documents) WHERE rn <= 2 ORDER BY rn)";
 }  // namespace select
 
 namespace update {
