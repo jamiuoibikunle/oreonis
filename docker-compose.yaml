@@ -1,18 +1,19 @@
 services:
   mapminer:
-    build: ./mapminer
+    image: jamiuoibikunle/mapminer:latest
     container_name: mapminer
     volumes:
-      - ./database:/usr/src/app/database
+      - ./database:/database
 
   roadrover:
-    build: ./roadrover
+    image: jamiuoibikunle/roadrover:latest
+    env_file: ./roadrover/.env
     container_name: roadrover
     volumes:
       - ./database:/usr/src/app/database
 
   graphgopher:
-    build: ./graphgopher
+    image: jamiuoibikunle/graphgopher:latest
     container_name: graphgopher
     depends_on:
       - mapminer
