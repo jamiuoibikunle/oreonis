@@ -1,12 +1,17 @@
 mod repository;
 
+use std::{str::FromStr, time::Duration};
+
 use anyhow::Result;
 use chrono::{DurationRound, TimeDelta, Utc};
 use quick_xml::events::Event;
 use quick_xml::reader::Reader;
 use regex::Regex;
 use scraper::{Html, Selector};
-use sqlx::SqlitePool;
+use sqlx::{
+    SqlitePool,
+    sqlite::{SqliteConnectOptions, SqlitePoolOptions},
+};
 use tokio::time::sleep;
 use tokio_util::sync::CancellationToken;
 use tracing::{error, info};
@@ -306,7 +311,13 @@ async fn main() {
     let database_url =
         std::env::var("DATABASE_URL").expect("DATABASE_URL environment variable must be set");
 
-    let pool = SqlitePool::connect(&database_url.to_string())
+    let options = SqliteConnectOptions::from_str(&database_url.to_string())
+        .unwrap()
+        .busy_timeout(Duration::from_secs(5))
+        .journal_mode(sqlx::sqlite::SqliteJournalMode::Wal);
+
+    let pool = SqlitePoolOptions::new()
+        .connect_with(options)
         .await
         .unwrap();
     if let Err(e) = sqlx::migrate!("./migrations").run(&pool).await {
