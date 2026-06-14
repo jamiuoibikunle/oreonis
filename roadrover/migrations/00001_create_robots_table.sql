@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS robots_policies (
     updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(domain, url, user_agent)
 );
+
 CREATE TABLE IF NOT EXISTS robots_rules (
     id INTEGER PRIMARY KEY,
     robots_policy_id INTEGER NOT NULL,

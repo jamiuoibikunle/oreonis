@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS documents (
 CREATE VIRTUAL TABLE IF NOT EXISTS documents_fts
 USING FTS5(url, title, description, linked_data, body, content='documents', tokenize='porter unicode61');
 
-CREATE TRIGGER documents_fts_insert_trigger
+CREATE TRIGGER IF NOT EXISTS documents_fts_insert_trigger
 AFTER INSERT ON documents
 BEGIN
     INSERT INTO documents_fts (rowid, url, title, description, linked_data, body)
@@ -40,7 +40,7 @@ BEGIN
     VALUES (new.rowid, new.url, new.title, new.description, new.linked_data, new.body);
 END;
 
-CREATE TRIGGER documents_fts_delete_trigger
+CREATE TRIGGER IF NOT EXISTS documents_fts_delete_trigger
 AFTER DELETE ON documents
 BEGIN
     INSERT INTO documents_fts (documents_fts, rowid, url, title, description, linked_data, body)
