@@ -303,7 +303,10 @@ async fn main() {
 
     info!("Starting program");
 
-    let pool = SqlitePool::connect("sqlite://../database/crawl.db?mode=rwc")
+    let database_url =
+        std::env::var("DATABASE_URL").expect("DATABASE_URL environment variable must be set");
+
+    let pool = SqlitePool::connect(&database_url.to_string())
         .await
         .unwrap();
     sqlx::migrate!("./migrations").run(&pool).await.unwrap();
