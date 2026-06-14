@@ -10,3 +10,6 @@ __pycache__
 tmp
 /*.json
 /*.txt
+*.keeps
+nginx.conf
+/roadrover/target
