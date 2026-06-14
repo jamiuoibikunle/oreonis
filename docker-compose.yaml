@@ -5,6 +5,12 @@ services:
     volumes:
       - ./database:/usr/src/app/database
 
+  roadrover:
+    build: ./roadrover
+    container_name: roadrover
+    volumes:
+      - ./database:/usr/src/app/database
+
   graphgopher:
     build: ./graphgopher
     container_name: graphgopher
