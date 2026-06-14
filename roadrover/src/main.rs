@@ -309,7 +309,9 @@ async fn main() {
     let pool = SqlitePool::connect(&database_url.to_string())
         .await
         .unwrap();
-    sqlx::migrate!("./migrations").run(&pool).await.unwrap();
+    if let Err(e) = sqlx::migrate!("./migrations").run(&pool).await {
+        error!("Migration failed: {:?}", e);
+    };
 
     let token = CancellationToken::new();
     let mut set = tokio::task::JoinSet::new();
