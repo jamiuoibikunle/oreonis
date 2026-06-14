@@ -31,7 +31,7 @@ BEGIN
     VALUES (new.rowid, new.url, new.title, new.description, new.linked_data, new.body);
 END;
 
-CREATE TRIGGER documents_fts_update_trigger
+CREATE TRIGGER IF NOT EXISTS documents_fts_update_trigger
 AFTER UPDATE ON documents
 BEGIN
     INSERT INTO documents_fts (documents_fts, rowid, url, title, description, linked_data, body)
