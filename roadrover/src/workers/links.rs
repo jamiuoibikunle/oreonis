@@ -1,0 +1,179 @@
+use futures::future::join_all;
+
+use anyhow::Result;
+use chrono::{DurationRound, TimeDelta, Utc};
+use scraper::{Html, Selector};
+use sqlx::SqlitePool;
+use tokio::time::sleep;
+use tokio_util::sync::CancellationToken;
+use tracing::{debug, error, info};
+
+use crate::repository;
+
+enum Extract {
+    Title,
+    Description,
+    Image,
+    LinkedData,
+    Body,
+}
+
+impl Extract {
+    fn execute<T>(&self, body: &str) -> Result<T>
+    where
+        String: Into<T>,
+    {
+        let document = Html::parse_document(&body);
+
+        match self {
+            Extract::Title => {
+                let selector = Selector::parse("title").unwrap();
+                let title = document
+                    .select(&selector)
+                    .next()
+                    .map(|element| element.text().collect::<String>())
+                    .unwrap_or_default();
+
+                Ok(title.into())
+            }
+
+            Extract::Description => {
+                let selector =
+                    Selector::parse("meta[name='description'], meta[property='og:description']")
+                        .unwrap();
+                let description = document
+                    .select(&selector)
+                    .next()
+                    .and_then(|element| element.attr("content"))
+                    .unwrap_or_default()
+                    .to_string();
+
+                Ok(description.into())
+            }
+
+            Extract::Image => {
+                let selector = Selector::parse("meta[property='og:image']").unwrap();
+                let image = document
+                    .select(&selector)
+                    .next()
+                    .and_then(|element| element.attr("content"))
+                    .unwrap_or_default()
+                    .to_string();
+
+                Ok(image.into())
+            }
+
+            Extract::LinkedData => {
+                let selector = Selector::parse("script[type='application/json']").unwrap();
+                let linked_data = document
+                    .select(&selector)
+                    .next()
+                    .and_then(|element| Some(element.inner_html()))
+                    .unwrap_or_default();
+
+                Ok(linked_data.into())
+            }
+
+            Extract::Body => {
+                let selector = Selector::parse("body").unwrap();
+                let body = document
+                    .select(&selector)
+                    .next()
+                    .map(|element| {
+                        element
+                            .descendants()
+                            .filter_map(|node| {
+                                if let Some(el) = node.value().as_element() {
+                                    let name = el.name();
+                                    if name == "script" || name == "style" {
+                                        return None;
+                                    }
+                                };
+
+                                node.value().as_text().map(|text| text.trim())
+                            })
+                            .filter(|text| !text.is_empty())
+                            .collect::<Vec<_>>()
+                            .join(" ")
+                    })
+                    .unwrap_or_default();
+
+                Ok(body.into())
+            }
+        }
+    }
+}
+
+fn parse_webpage_body(body: &str) -> Result<(String, String, String, String, String)> {
+    let title = Extract::Title.execute::<String>(body)?;
+    let description = Extract::Description.execute::<String>(body)?;
+    let image = Extract::Image.execute::<String>(body)?;
+    let linked_data = Extract::LinkedData.execute::<String>(body)?;
+    let body = Extract::Body.execute::<String>(body)?;
+
+    Ok((title, description, image, linked_data, body))
+}
+
+async fn process_link(pool: &SqlitePool, client: &reqwest::Client, url: &str) -> Result<()> {
+    debug!("Processing link {}", &url);
+
+    let res = client
+        .get(url)
+        .header("Accept", "*/*")
+        .header("User-Agent", "Phoenix/0.1")
+        .send()
+        .await
+        .inspect_err(|f| error!("Execution failed {}", f))?;
+
+    let body = res.text().await?;
+    let (title, description, image, linked_data, body) = parse_webpage_body(&body)?;
+
+    sqlx::query(repository::update::DOCUMENT)
+        .bind(&image)
+        .bind(&title)
+        .bind(&description)
+        .bind(&linked_data)
+        .bind(&body)
+        .bind(&url)
+        .execute(pool)
+        .await
+        .inspect_err(|f| error!("Database execution failed: {}", f))?;
+
+    Ok(())
+}
+
+pub async fn run(token: CancellationToken, pool: SqlitePool) -> Result<()> {
+    info!("starting worker");
+
+    loop {
+        info!("worker running");
+
+        let next = Utc::now()
+            .duration_round_up(TimeDelta::minutes(30))
+            .unwrap();
+        let wait = (next - Utc::now()).to_std().unwrap_or_default();
+
+        let links = sqlx::query_as::<_, (String,)>(repository::select::DOCUMENTS)
+            .fetch_all(&pool)
+            .await?;
+
+        let client = reqwest::Client::new();
+
+        let futures: Vec<_> = links
+            .iter()
+            .map(|(url,)| process_link(&pool, &client, url))
+            .collect();
+
+        _ = join_all(futures).await;
+
+        tokio::select! {
+            _ = sleep(wait) => {}
+                _ = token.cancelled() => {
+                    info!("Worker shutting down");
+                    break;
+                }
+        }
+    }
+
+    Ok(())
+}

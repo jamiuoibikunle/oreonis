@@ -86,14 +86,14 @@ async fn find_cosine_similarity(
             .bind(&similarity)
             .execute(&mut *transaction)
             .await
-            .inspect_err(|e| error!("Database execution failed {}", e))?;
+            .inspect_err(|f| error!("Database execution failed {}", f))?;
 
         sqlx::query(repository::update::CRAWL_COUNT)
             .bind(2)
             .bind(&id)
             .execute(&mut *transaction)
             .await
-            .inspect_err(|e| error!("Database execution failed {}", e))?;
+            .inspect_err(|f| error!("Database execution failed {}", f))?;
 
         transaction.commit().await?;
     };
@@ -115,7 +115,7 @@ async fn base_embedding_for_compare(client: &reqwest::Client) -> Result<Vec<f64>
     Ok(embedding)
 }
 
-pub async fn scholarships_worker(token: CancellationToken, pool: sqlx::SqlitePool) -> Result<()> {
+pub async fn run(token: CancellationToken, pool: sqlx::SqlitePool) -> Result<()> {
     info!("starting worker");
 
     loop {
