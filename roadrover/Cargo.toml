@@ -5,11 +5,15 @@ edition = "2024"
 
 [dependencies]
 anyhow = "1.0.102"
+candle-core = "0.10.2"
 chrono = "0.4.45"
+futures = "0.3.32"
 quick-xml = "0.40.1"
 regex = "1.12.4"
-reqwest = "0.13.4"
+reqwest = { version = "0.13.4", features = ["json", "native-tls"] }
 scraper = "0.27.0"
+serde = "1.0.228"
+serde_json = "1.0.150"
 sqlx = {version = "0.8.6", features = ["sqlite", "runtime-tokio", "migrate"]}
 tokio = { version = "1.52.3", features = ["macros", "rt-multi-thread", "signal", "time"] }
 tokio-util = "0.7.18"
