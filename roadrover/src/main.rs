@@ -1,5 +1,7 @@
 mod repository;
+mod scholarships;
 
+use futures::future::join_all;
 use std::{str::FromStr, time::Duration};
 
 use anyhow::Result;
@@ -14,8 +16,10 @@ use sqlx::{
 };
 use tokio::time::sleep;
 use tokio_util::sync::CancellationToken;
-use tracing::{error, info};
+use tracing::{debug, error, info};
 use tracing_subscriber::EnvFilter;
+
+use crate::scholarships::scholarships_worker;
 
 #[derive(Debug)]
 struct Sitemap {
@@ -71,13 +75,15 @@ fn parse_sitemap_xml(xml: &str) -> Result<Vec<Sitemap>, anyhow::Error> {
 }
 
 async fn process_sitemap(client: &reqwest::Client, sitemap: &str) -> Result<Vec<Sitemap>> {
+    debug!("Processing sitemap {}", &sitemap);
+
     let res = client
         .get(sitemap)
         .header("Accept", "*/*")
         .header("User-Agent", "Phoenix/0.1")
         .send()
-        .await?
-        .error_for_status()?;
+        .await
+        .inspect_err(|err| error!("Execution failed {}", err))?;
 
     let body = res.text().await?;
 
@@ -93,11 +99,13 @@ fn parse_domain(re: &Regex, url: &str) -> Option<String> {
 }
 
 async fn sitemap_worker(token: CancellationToken, pool: SqlitePool) -> Result<()> {
-    info!("sitemap_worker running");
+    info!("starting sitemap_worker");
 
     let re = Regex::new(r"^(?:https?:\/\/)?(?:www\.)?([^/?#]+)").unwrap();
 
     loop {
+        info!("sitemap_worker running");
+
         let next = Utc::now().duration_round_up(TimeDelta::hours(6)).unwrap();
         let wait = (next - Utc::now()).to_std().unwrap_or_default();
 
@@ -109,23 +117,35 @@ async fn sitemap_worker(token: CancellationToken, pool: SqlitePool) -> Result<()
             "https://www.scholarships.com/scholarshipsitemap.xml",
         ];
 
-        for sitemap in sitemaps {
-            let links = process_sitemap(&client, sitemap).await?;
+        let futures: Vec<_> = sitemaps
+            .iter()
+            .map(|sitemap| {
+                let client = client.clone();
+                let pool = pool.clone();
+                let re = re.clone();
 
-            for link in &links {
-                let domain = parse_domain(&re, &link.loc).unwrap_or_default();
-                sqlx::query(repository::insert::DOCUMENT)
-                    .bind(&link.loc)
-                    .bind(&domain)
-                    .bind(&sitemap)
-                    .bind(&link.lastmod)
-                    .execute(&pool)
-                    .await
-                    .inspect_err(|e| error!("Database execution failed: {}", e))?;
-            }
+                async move {
+                    let links = process_sitemap(&client, sitemap).await?;
 
-            info!("Upsert {} links from {}", &links.len(), &sitemap);
-        }
+                    for link in &links {
+                        let domain = parse_domain(&re, &link.loc).unwrap_or_default();
+                        sqlx::query(repository::insert::DOCUMENT)
+                            .bind(&link.loc)
+                            .bind(&domain)
+                            .bind(&sitemap)
+                            .bind(&link.lastmod)
+                            .execute(&pool)
+                            .await
+                            .inspect_err(|e| error!("Database execution failed: {}", e))?;
+                    }
+
+                    info!("Upsert {} links from {}", &links.len(), &sitemap);
+                    Ok::<(), anyhow::Error>(())
+                }
+            })
+            .collect();
+
+        _ = join_all(futures).await;
 
         tokio::select! {
             _ = sleep(wait) => {}
@@ -244,13 +264,15 @@ fn parse_webpage_body(body: &str) -> Result<(String, String, String, String, Str
 }
 
 async fn process_link(pool: &SqlitePool, client: &reqwest::Client, url: &str) -> Result<()> {
+    debug!("Processing link {}", &url);
+
     let res = client
         .get(url)
         .header("Accept", "*/*")
         .header("User-Agent", "Phoenix/0.1")
         .send()
-        .await?
-        .error_for_status()?;
+        .await
+        .inspect_err(|err| error!("Execution failed {}", err))?;
 
     let body = res.text().await?;
     let (title, description, image, linked_data, body) = parse_webpage_body(&body)?;
@@ -270,9 +292,11 @@ async fn process_link(pool: &SqlitePool, client: &reqwest::Client, url: &str) ->
 }
 
 async fn links_worker(token: CancellationToken, pool: SqlitePool) -> Result<()> {
-    info!("links_worker running");
+    info!("starting links_worker");
 
     loop {
+        info!("links_worker running");
+
         let next = Utc::now()
             .duration_round_up(TimeDelta::minutes(30))
             .unwrap();
@@ -284,9 +308,12 @@ async fn links_worker(token: CancellationToken, pool: SqlitePool) -> Result<()> 
 
         let client = reqwest::Client::new();
 
-        for (url,) in links {
-            _ = process_link(&pool, &client, &url).await?;
-        }
+        let futures: Vec<_> = links
+            .iter()
+            .map(|(url,)| process_link(&pool, &client, url))
+            .collect();
+
+        _ = join_all(futures).await;
 
         tokio::select! {
             _ = sleep(wait) => {}
@@ -329,6 +356,7 @@ async fn main() {
 
     set.spawn(sitemap_worker(token.clone(), pool.clone()));
     set.spawn(links_worker(token.clone(), pool.clone()));
+    set.spawn(scholarships_worker(token.clone(), pool.clone()));
 
     tokio::select! {
         _ = tokio::signal::ctrl_c() => {
