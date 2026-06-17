@@ -83,6 +83,7 @@ std::string findHiringOrganization(const json &reference, std::string &id) {
 
     return name;
 }
+
 PostalAddress findJobLocation(const json &reference, std::string &id) {
     auto place = std::find_if(reference.begin(), reference.end(),
                               [&id](const json &item) { return item.at("@type") == "Place" && item.at("@id") == id; });
@@ -393,76 +394,6 @@ json extract_linked_data(std::string_view body) {
     return out;
 }
 
-drogon::Task<> Crawler::discover_sitemaps(std::string url, std::string source, std::string lastmod) {
-    auto parsed = Utils().parseLink(url);
-
-    auto client = drogon::HttpClient::newHttpClient(parsed.first, nullptr, false, false);
-    auto request = drogon::HttpRequest::newHttpRequest();
-
-    request->setMethod(drogon::HttpMethod::Get);
-    request->setPath(parsed.second);
-    request->addHeader("User-Agent", "Phoenix/0.1");
-    request->addHeader("Accept", "*/*");
-
-    auto response = co_await client->sendRequestCoro(request);
-    auto status = static_cast<int>(response->statusCode());
-
-    if (status >= 300 && status < 400) {
-        auto location = response->getHeader("Location");
-        co_return co_await discover_sitemaps(location, source, lastmod);
-    }
-
-    if (status == 200) {
-        auto client = drogon::app().getDbClient();
-
-        std::string domain = url;
-        Utils().getDomain(domain);
-
-        co_await client->execSqlCoro(repo::insert::sitemap, url, domain, source, lastmod);
-
-        std::string body;
-
-        if (response->getHeader("content-type") != "application/gzip") {
-            body = response->body();
-        } else {
-            namespace bio = boost::iostreams;
-            bio::filtering_istream in;
-
-            in.push(bio::gzip_decompressor());
-            in.push(bio::array_source(response->body().data(), response->body().size()));
-
-            std::ostringstream decompressed;
-            bio::copy(in, decompressed);
-            body = decompressed.str();
-        }
-
-        pugi::xml_document doc;
-        pugi::xml_parse_result result = doc.load_buffer(body.data(), body.size());
-
-        if (!result) {
-            co_return spdlog::error("XML parsing error for {}: {}", url, result.description());
-        }
-
-        std::vector<drogon::Task<>> tasks;
-        auto limit = 2;
-        tasks.reserve(limit);
-
-        for (const pugi::xpath_node node : doc.select_nodes("//sitemapindex/sitemap/loc")) {
-            std::string loc = node.node().child_value();
-            std::string lastmod = node.node().parent().child("lastmod").child_value();
-            tasks.push_back(std::move(discover_sitemaps(loc, "script", lastmod)));
-
-            if (tasks.size() >= limit) co_await drogon::when_all(std::move(tasks));
-        }
-
-        if (!tasks.empty()) co_await drogon::when_all(std::move(tasks));
-
-        co_return;
-    }
-
-    co_return;
-}
-
 drogon::Task<> Crawler::process_link(std::string url) {
     auto db = drogon::app().getDbClient();
 
@@ -529,108 +460,6 @@ drogon::Task<> Crawler::process_link(std::string url) {
     co_return;
 }
 
-drogon::Task<> Crawler::process_sitemap(std::string url) {
-    try {
-        auto parsed = Utils().parseLink(url);
-        auto request = createRequest(url);
-
-        auto response = co_await request.first->sendRequestCoro(request.second);
-        auto status = static_cast<int>(response->statusCode());
-
-        if (status >= 300 && status < 400) {
-            auto location = response->getHeader("Location");
-            co_return co_await process_sitemap(location);
-        }
-
-        auto db = drogon::app().getDbClient();
-
-        std::string body;
-
-        if (response->getHeader("content-type") != "application/gzip") {
-            body = response->body();
-        } else {
-            namespace bio = boost::iostreams;
-            bio::filtering_istream in;
-
-            in.push(bio::gzip_decompressor());
-            in.push(bio::array_source(response->body().data(), response->body().size()));
-
-            std::ostringstream decompressed;
-            bio::copy(in, decompressed);
-            body = decompressed.str();
-        }
-
-        if (status == 200) {
-            pugi::xml_document doc;
-            pugi::xml_parse_result result = doc.load_buffer(body.data(), body.size());
-
-            if (!result) {
-                co_return spdlog::error("XML parsing error for {}: {}", url, result.description());
-            }
-
-            for (const pugi::xpath_node node : doc.select_nodes("//urlset/url/loc")) {
-                std::string loc = node.node().child_value();
-                std::string lastmod = node.node().parent().child("lastmod").child_value();
-
-                auto domain = loc;
-                Utils().getDomain(domain);
-
-                co_await db->execSqlCoro(repo::insert::url, loc, domain, url, lastmod);
-            }
-        }
-    } catch (std::exception &e) {
-        spdlog::error("{}: {}", __PRETTY_FUNCTION__, e.what());
-    }
-
-    co_return;
-}
-
-drogon::Task<> Crawler::daily_worker() {
-    for (auto next = std::chrono::steady_clock::now(); !shutdown_requested.load(); next += std::chrono::days(1)) {
-        while (std::chrono::steady_clock::now() <= next) co_await drogon::sleepCoro(drogon::app().getLoop(), 1.0);
-
-        auto db = drogon::app().getDbClient();
-        {
-            std::vector<std::string> sitemaps;
-            sitemaps.reserve(4);
-
-            sitemaps.push_back("https://www.jobberman.com/sitemap-listings-index-en.xml");
-            sitemaps.push_back("https://jobs.micro1.ai/sitemap.xml");
-            sitemaps.push_back("https://www.fuzu.com/nigeria/sitemap-index.xml.gz");
-            sitemaps.push_back("https://www.myjobmag.com/sitemap-sub-jobs.xml");
-
-            std::vector<drogon::Task<>> tasks;
-            tasks.reserve(sitemaps.size());
-
-            for (auto &&sitemap : sitemaps) {
-                tasks.push_back(discover_sitemaps(sitemap));
-            }
-
-            co_await drogon::when_all(std::move(tasks));
-        }
-        {
-            auto result = co_await db->execSqlCoro(repo::select::sitemaps);
-
-            constexpr std::size_t max_concurrent_tasks = 2;
-            std::vector<drogon::Task<>> tasks;
-            tasks.reserve(max_concurrent_tasks);
-
-            for (auto &&row : result) {
-                auto sitemap = row[0].as<std::string>();
-                tasks.push_back(process_sitemap(sitemap));
-
-                if (tasks.size() == max_concurrent_tasks) {
-                    co_await drogon::when_all(std::move(tasks));
-                    tasks.clear();
-                    tasks.reserve(max_concurrent_tasks);
-                }
-            }
-        }
-    }
-
-    co_return;
-}
-
 drogon::Task<> Crawler::minute_worker() {
     for (auto next = std::chrono::steady_clock::now(); !shutdown_requested.load();
          next = std::chrono::steady_clock::now() + std::chrono::minutes(1)) {
@@ -655,6 +484,6 @@ drogon::Task<> Crawler::minute_worker() {
 }
 
 drogon::Task<> Crawler::run() {
-    co_await drogon::when_all(daily_worker(), minute_worker());
+    co_await drogon::when_all(minute_worker());
     co_return;
 }
