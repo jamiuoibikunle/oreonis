@@ -10,7 +10,7 @@ use tokio::time::sleep;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, error, info};
 
-use crate::repository;
+use crate::{repository, utils};
 
 #[derive(Debug)]
 struct Sitemap {
@@ -68,25 +68,32 @@ fn parse_sitemap_xml(xml: &str) -> Result<Vec<Sitemap>, anyhow::Error> {
 async fn process_sitemap(client: &reqwest::Client, sitemap: &str) -> Result<Vec<Sitemap>> {
     debug!("Processing sitemap {}", &sitemap);
 
+    let user_agent =
+        std::env::var("USER_AGENT").expect("USER_AGENT is missing from environment variables");
+
     let res = client
         .get(sitemap)
         .header("Accept", "*/*")
-        .header("User-Agent", "Phoenix/0.1")
+        .header("User-Agent", user_agent)
         .send()
         .await
         .inspect_err(|f| error!("Execution failed {}", f))?;
 
-    let body = res.text().await?;
+    let body = if res
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|f| f.to_str().ok())
+        .is_some_and(|f| f.starts_with("application/gzip"))
+    {
+        let bytes = res.bytes().await?;
+        utils::text::decompress(&bytes)?
+    } else {
+        res.text().await?
+    };
 
     let parsed = parse_sitemap_xml(&body)?;
 
     Ok(parsed)
-}
-
-fn parse_domain(re: &Regex, url: &str) -> Option<String> {
-    re.captures(url)
-        .and_then(|caps| caps.get(1))
-        .map(|m| m.as_str().to_string())
 }
 
 pub async fn run(token: CancellationToken, pool: SqlitePool) -> Result<()> {
@@ -103,9 +110,16 @@ pub async fn run(token: CancellationToken, pool: SqlitePool) -> Result<()> {
         let client = reqwest::Client::new();
 
         let sitemaps = [
-            "https://scholarships360.org/scholarship_new-sitemap6.xml",
-            "https://scholarships360.org/scholarship_new-sitemap7.xml",
-            "https://www.scholarships.com/scholarshipsitemap.xml",
+            // "https://scholarships360.org/scholarship_new-sitemap6.xml",
+            // "https://scholarships360.org/scholarship_new-sitemap7.xml",
+            // "https://www.scholarships.com/scholarshipsitemap.xml",
+            "https://www.myjobmag.com/sitemap-main-jobs.xml",
+            "https://www.fuzu.com/nigeria/sitemap-index.xml.gz",
+            "https://www.fuzu.com/nigeria/sitemap-professions.xml.gz",
+            "https://www.fuzu.com/nigeria/sitemap-job-type.xml.gz",
+            "https://www.fuzu.com/nigeria/sitemap-location.xml.gz",
+            "https://www.fuzu.com/nigeria/sitemap-forum.xml.gz",
+            "https://www.fuzu.com/nigeria/sitemap-industry.xml.gz",
         ];
 
         let futures: Vec<_> = sitemaps
@@ -119,7 +133,7 @@ pub async fn run(token: CancellationToken, pool: SqlitePool) -> Result<()> {
                     let links = process_sitemap(&client, sitemap).await?;
 
                     for link in &links {
-                        let domain = parse_domain(&re, &link.loc).unwrap_or_default();
+                        let domain = utils::links::parse_domain(&re, &link.loc).unwrap_or_default();
                         sqlx::query(repository::insert::DOCUMENT)
                             .bind(&link.loc)
                             .bind(&domain)

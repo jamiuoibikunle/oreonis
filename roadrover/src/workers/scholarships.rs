@@ -35,7 +35,7 @@ async fn call_embedding_api(
         .json(&payload)
         .send()
         .await
-        .inspect_err(|err| error!("Execution failed {}", err))?;
+        .inspect_err(|err| error!("Execution failed: {}", err))?;
 
     let body = res.text().await?;
     let data: EmbeddingResponse = serde_json::from_str(&body).unwrap();
@@ -59,7 +59,7 @@ async fn find_cosine_similarity(
 
     let embedding = call_embedding_api(client, &payload)
         .await
-        .inspect_err(|err| error!("Execution failed {}", err))?;
+        .inspect_err(|err| error!("Execution failed: {}", err))?;
 
     let device = Device::Cpu;
     let a = Tensor::new(
@@ -86,14 +86,14 @@ async fn find_cosine_similarity(
             .bind(&similarity)
             .execute(&mut *transaction)
             .await
-            .inspect_err(|f| error!("Database execution failed {}", f))?;
+            .inspect_err(|f| error!("Database execution failed: {}", f))?;
 
         sqlx::query(repository::update::CRAWL_COUNT)
             .bind(2)
             .bind(&id)
             .execute(&mut *transaction)
             .await
-            .inspect_err(|f| error!("Database execution failed {}", f))?;
+            .inspect_err(|f| error!("Database execution failed: {}", f))?;
 
         transaction.commit().await?;
     };
@@ -110,7 +110,7 @@ async fn base_embedding_for_compare(client: &reqwest::Client) -> Result<Vec<f64>
 
     let embedding = call_embedding_api(client, &payload)
         .await
-        .inspect_err(|e| error!("Execution failed {}", e))?;
+        .inspect_err(|e| error!("Execution failed: {}", e))?;
 
     Ok(embedding)
 }
@@ -129,7 +129,7 @@ pub async fn run(token: CancellationToken, pool: sqlx::SqlitePool) -> Result<()>
         )
         .fetch_all(&pool)
         .await
-        .inspect_err(|err| error!("Execution failed {}", err))?;
+        .inspect_err(|err| error!("Execution failed: {}", err))?;
 
         let client = reqwest::Client::new();
 
