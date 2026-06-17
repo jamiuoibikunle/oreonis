@@ -1,14 +1,15 @@
 use futures::future::join_all;
 
-use anyhow::Result;
+use anyhow::{Ok, Result};
 use chrono::{DurationRound, TimeDelta, Utc};
+use regex::Regex;
 use scraper::{Html, Selector};
 use sqlx::SqlitePool;
 use tokio::time::sleep;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, error, info};
 
-use crate::repository;
+use crate::{repository, utils};
 
 enum Extract {
     Title,
@@ -117,16 +118,19 @@ fn parse_webpage_body(body: &str) -> Result<(String, String, String, String, Str
 async fn process_link(pool: &SqlitePool, client: &reqwest::Client, url: &str) -> Result<()> {
     debug!("Processing link {}", &url);
 
+    let user_agent =
+        std::env::var("USER_AGENT").expect("USER_AGENT is missing from environment variables");
+
     let res = client
         .get(url)
         .header("Accept", "*/*")
-        .header("User-Agent", "Phoenix/0.1")
+        .header("User-Agent", user_agent)
         .send()
         .await
         .inspect_err(|f| error!("Execution failed {}", f))?;
 
-    let body = res.text().await?;
-    let (title, description, image, linked_data, body) = parse_webpage_body(&body)?;
+    let text = res.text().await?;
+    let (title, description, image, linked_data, body) = parse_webpage_body(&text)?;
 
     sqlx::query(repository::update::DOCUMENT)
         .bind(&image)
@@ -138,6 +142,43 @@ async fn process_link(pool: &SqlitePool, client: &reqwest::Client, url: &str) ->
         .execute(pool)
         .await
         .inspect_err(|f| error!("Database execution failed: {}", f))?;
+
+    if url.starts_with("https://www.fuzu.com") {
+        let re = Regex::new(r"^(?:https?:\/\/)?(?:www\.)?([^/?#]+)").unwrap();
+        let domain = utils::links::parse_domain(&re, &url).unwrap_or_default();
+
+        let links: Vec<String> = {
+            let document = Html::parse_document(&text);
+            let selector = Selector::parse("script[type='application/ld+json']").unwrap();
+
+            document
+                .select(&selector)
+                .filter_map(|f| serde_json::from_str::<serde_json::Value>(&f.inner_html()).ok())
+                .flat_map(|f| {
+                    f.get("itemListElement")
+                        .and_then(|f| f.as_array())
+                        .cloned()
+                        .unwrap_or_default()
+                })
+                .filter_map(|f| f.get("url").and_then(|f| f.as_str()).map(str::to_owned))
+                .collect()
+        };
+
+        let mut tx = pool.begin().await?;
+        for link in &links {
+            sqlx::query(repository::insert::DOCUMENT)
+                .bind(&link)
+                .bind(&domain)
+                .bind(&url)
+                .bind("")
+                .execute(&mut *tx)
+                .await
+                .inspect_err(|f| error!("Database execution failed: {}", f))?;
+        }
+        tx.commit().await?;
+
+        info!("Upsert {} links from {}", &links.len(), &url);
+    }
 
     Ok(())
 }
