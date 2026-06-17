@@ -28,7 +28,9 @@ async fn call_embedding_api(
     client: &reqwest::Client,
     payload: &EmbeddingPayload,
 ) -> Result<Vec<f64>> {
-    let endpoint = "http://127.0.0.1:8081/v1/embeddings";
+    let embedding_base =
+        std::env::var("EMBEDDING_BASE").expect("EMBEDDING_BASE missing from environment variables");
+    let endpoint = format!("{}/v1/embeddings", embedding_base);
 
     let res = client
         .post(&endpoint.to_string())
