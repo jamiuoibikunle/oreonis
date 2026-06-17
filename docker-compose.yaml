@@ -4,6 +4,7 @@ services:
     container_name: mapminer
     volumes:
       - ./database:/database
+    restart: always
 
   roadrover:
     image: jamiuoibikunle/roadrover:latest
@@ -11,6 +12,7 @@ services:
     container_name: roadrover
     volumes:
       - ./database:/usr/src/app/database
+    restart: always
 
   graphgopher:
     image: jamiuoibikunle/graphgopher:latest
@@ -21,3 +23,19 @@ services:
       - "8082:8082"
     volumes:
       - ./database:/database
+    restart: always
+
+  embedding:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    container_name: embedding
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./models:/models
+    command: >
+      -m /models/bge-base-en-v1.5-q4_k_m.gguf
+      -c 512
+      --embedding
+      --host 0.0.0.0
+      --port 8081
+    restart: always
