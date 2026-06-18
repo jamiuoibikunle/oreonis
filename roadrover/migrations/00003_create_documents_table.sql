@@ -22,27 +22,27 @@ CREATE TABLE IF NOT EXISTS documents (
 );
 
 CREATE VIRTUAL TABLE IF NOT EXISTS documents_fts
-USING FTS5(url, title, description, linked_data, body, content='documents', tokenize='porter unicode61');
+USING FTS5(url, title, description, linked_data, content='documents', tokenize='porter unicode61');
 
 CREATE TRIGGER IF NOT EXISTS documents_fts_insert_trigger
 AFTER INSERT ON documents
 BEGIN
-    INSERT INTO documents_fts (rowid, url, title, description, linked_data, body)
-    VALUES (new.rowid, new.url, new.title, new.description, new.linked_data, new.body);
+    INSERT INTO documents_fts (rowid, url, title, description, linked_data)
+    VALUES (new.rowid, new.url, new.title, new.description, new.linked_data);
 END;
 
 CREATE TRIGGER IF NOT EXISTS documents_fts_update_trigger
 AFTER UPDATE ON documents
 BEGIN
-    INSERT INTO documents_fts (documents_fts, rowid, url, title, description, linked_data, body)
-    VALUES ('delete', old.rowid, old.url, old.title, old.description, old.linked_data, old.body);
-    INSERT INTO documents_fts (rowid, url, title, description, linked_data, body)
-    VALUES (new.rowid, new.url, new.title, new.description, new.linked_data, new.body);
+    INSERT INTO documents_fts (documents_fts, rowid, url, title, description, linked_data)
+    VALUES ('delete', old.rowid, old.url, old.title, old.description, old.linked_data);
+    INSERT INTO documents_fts (rowid, url, title, description, linked_data)
+    VALUES (new.rowid, new.url, new.title, new.description, new.linked_data);
 END;
 
 CREATE TRIGGER IF NOT EXISTS documents_fts_delete_trigger
 AFTER DELETE ON documents
 BEGIN
-    INSERT INTO documents_fts (documents_fts, rowid, url, title, description, linked_data, body)
-    VALUES ('delete', old.rowid, old.url, old.title, old.description, old.linked_data, old.body);
+    INSERT INTO documents_fts (documents_fts, rowid, url, title, description, linked_data)
+    VALUES ('delete', old.rowid, old.url, old.title, old.description, old.linked_data);
 END;
