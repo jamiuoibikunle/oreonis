@@ -18,7 +18,7 @@ export const Header = () => {
     <div className="bg-white text-gray-900 px-5 py-2 flex items-center justify-between gap-32 sticky top-0 *:shrink-0 z-20 border-b border-blue-50">
       <p className="flex items-center gap-5 text-blue-500">
         <CiCompass1 size={30} />
-        <span className="font-semibold">Topographer</span>
+        <span className="font-semibold">Oreonis</span>
       </p>
       <section className="flex items-center gap-10">
         <button onClick={triggerComingShortly}>Jobs</button>
