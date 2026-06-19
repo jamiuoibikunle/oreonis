@@ -1,3 +1,7 @@
+pub const SITEMAPS: &str = r#"
+            SELECT url FROM sitemaps
+"#;
+
 pub const DOCUMENTS: &str = r#"
         WITH links AS (
             SELECT

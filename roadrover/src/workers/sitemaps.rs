@@ -109,22 +109,13 @@ pub async fn run(token: CancellationToken, pool: SqlitePool) -> Result<()> {
 
         let client = reqwest::Client::new();
 
-        let sitemaps = [
-            // "https://scholarships360.org/scholarship_new-sitemap6.xml",
-            // "https://scholarships360.org/scholarship_new-sitemap7.xml",
-            // "https://www.scholarships.com/scholarshipsitemap.xml",
-            "https://www.myjobmag.com/sitemap-main-jobs.xml",
-            "https://www.fuzu.com/nigeria/sitemap-index.xml.gz",
-            "https://www.fuzu.com/nigeria/sitemap-professions.xml.gz",
-            "https://www.fuzu.com/nigeria/sitemap-job-type.xml.gz",
-            "https://www.fuzu.com/nigeria/sitemap-location.xml.gz",
-            "https://www.fuzu.com/nigeria/sitemap-forum.xml.gz",
-            "https://www.fuzu.com/nigeria/sitemap-industry.xml.gz",
-        ];
+        let sitemaps = sqlx::query_as::<_, (String,)>(repository::select::SITEMAPS)
+            .fetch_all(&pool)
+            .await?;
 
         let futures: Vec<_> = sitemaps
             .iter()
-            .map(|sitemap| {
+            .map(|(sitemap,)| {
                 let client = client.clone();
                 let pool = pool.clone();
                 let re = re.clone();

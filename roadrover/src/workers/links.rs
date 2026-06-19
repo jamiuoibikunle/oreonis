@@ -152,6 +152,7 @@ fn extract_job_posting(text: &str) -> Vec<JobPosting> {
 
     let postings: Vec<_> = job_postings
         .iter()
+        .filter(|f| f.get("@type").and_then(|t| t.as_str()) == Some("JobPosting"))
         .map(|jp| {
             let title = jp
                 .get("title")
@@ -162,8 +163,8 @@ fn extract_job_posting(text: &str) -> Vec<JobPosting> {
                 .get("description")
                 .and_then(|f| f.as_str())
                 .and_then(|f| Some(decode_html_entities(f).to_string()))
-                .unwrap_or_default()
-                .to_string();
+                .and_then(|t| Some(decode_html_entities(&t).to_string()))
+                .unwrap_or_default();
             let date_posted = jp
                 .get("datePosted")
                 .and_then(|f| f.as_str())
@@ -390,6 +391,13 @@ pub async fn run(token: CancellationToken, pool: SqlitePool) -> Result<()> {
             .await?;
 
         let client = reqwest::Client::new();
+
+        // _ = process_link(
+        //     &pool,
+        //     &client,
+        //     "https://www.myjobmag.com/job/associate-enterprise-risk-management-flutterwave-2",
+        // )
+        // .await;
 
         let futures: Vec<_> = links
             .iter()
