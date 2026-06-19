@@ -5,7 +5,6 @@ pub mod repository {
 }
 
 pub mod workers {
-    pub mod jobs;
     pub mod links;
     pub mod scholarships;
     pub mod sitemaps;

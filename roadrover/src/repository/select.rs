@@ -1,8 +1,13 @@
 pub const DOCUMENTS: &str = r#"
-        SELECT url FROM
-            (SELECT url, ROW_NUMBER() OVER (PARTITION BY domain) AS rn FROM documents)
-        WHERE rn <= 2
-        ORDER BY rn
+        WITH links AS (
+            SELECT
+                url, ROW_NUMBER() OVER (PARTITION BY domain) AS rn
+            FROM
+                documents
+            WHERE
+	            crawl_count = 0
+        )
+        SELECT url FROM links WHERE rn <= 2
     "#;
 
 pub const SCHOLARSHIP_DOCUMENTS: &str = r#"
@@ -14,7 +19,7 @@ pub const SCHOLARSHIP_DOCUMENTS: &str = r#"
         LIMIT 10
     "#;
 
-pub const DOCUMENTS_TO_CRAWL: &str = r#"
+pub const DOCUMENTS_TO_INDEX: &str = r#"
         WITH links AS (
         SELECT
     	    url,

@@ -37,7 +37,6 @@ async fn main() {
         pool.clone(),
     ));
     set.spawn(roadrover::workers::links::run(token.clone(), pool.clone()));
-    set.spawn(roadrover::workers::jobs::run(token.clone(), pool.clone()));
     set.spawn(roadrover::workers::scholarships::run(
         token.clone(),
         pool.clone(),
