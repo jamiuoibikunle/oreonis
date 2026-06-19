@@ -16,14 +16,14 @@ func SetupRoutes(app *fiber.App, db *database.Database) {
 		query :=
 			`
 				SELECT
-					url, title, description, company, city, region, country, job_location_type, skills, qualifications, responsibilities, employment_type, date_posted, valid_through, salary_currency, salary_min, salary_max, salary_period
+					url, title, description, company, city, region, country, job_location_type, skills, qualifications, responsibilities, employment_type, date_posted, valid_through
 				FROM job_postings
 					WHERE id = $1
 			`
 
 		var job Job
 
-		err := db.Get().QueryRow(query, id).Scan(&job.URL, &job.Title, &job.Description, &job.Company, &job.City, &job.Region, &job.Country, &job.JobLocationType, &job.Skills, &job.Qualifications, &job.Responsibilities, &job.EmploymentType, &job.DatePosted, &job.ValidThrough, &job.SalaryCurrency, &job.SalaryMin, &job.SalaryMax, &job.SalaryPeriod)
+		err := db.Get().QueryRow(query, id).Scan(&job.URL, &job.Title, &job.Description, &job.Company, &job.City, &job.Region, &job.Country, &job.JobLocationType, &job.Skills, &job.Qualifications, &job.Responsibilities, &job.EmploymentType, &job.DatePosted, &job.ValidThrough)
 		if err != nil {
 			slog.Error("Failed to query database", "error", err.Error())
 			return c.JSON(fiber.Map{"status": false, "message": "Failed to fetch job details"})
