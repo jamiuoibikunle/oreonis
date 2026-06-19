@@ -18,31 +18,3 @@ pub const SCHOLARSHIP_DOCUMENTS: &str = r#"
         ORDER BY rank ASC
         LIMIT 10
     "#;
-
-pub const DOCUMENTS_TO_INDEX: &str = r#"
-        WITH links AS (
-        SELECT
-    	    url,
-    	    bm25(df.documents_fts, 0, 0, 0, 1) AS score
-        FROM
-    	    documents_fts df
-        WHERE
-    	    documents_fts MATCH 'JobPosting'
-        ),
-        ranked_lists AS (
-        SELECT
-    	    d.url,
-    	    ROW_NUMBER() OVER (PARTITION BY domain ORDER BY d.crawl_count ASC) AS rn
-        FROM
-    	    links l
-        INNER JOIN documents d ON
-    	    l.url = d.url
-        WHERE d.crawl_count = 1
-        )
-        SELECT
-    	    url
-        FROM
-    	    ranked_lists
-        WHERE
-	    rn <= 2
-"#;
