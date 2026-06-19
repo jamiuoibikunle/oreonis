@@ -3,6 +3,7 @@ use anyhow::Result;
 use chrono::{DurationRound, TimeDelta, Utc};
 use futures::future::join_all;
 use html_escape::decode_html_entities;
+use rabbitmq_stream_client::{NoDedup, Producer, types::Message};
 use scraper::{Html, Selector};
 use sqlx::SqlitePool;
 use tokio::time::sleep;
@@ -226,16 +227,42 @@ async fn process_link_for_job_postings(
     Ok(())
 }
 
-pub async fn run(token: CancellationToken, pool: SqlitePool) -> Result<()> {
+async fn prioritize_and_publish_links_to_stream(producer: &Producer<NoDedup>) -> Result<()> {
+    info!("Prioritizing links");
+
+    _ = sleep(std::time::Duration::from_secs(10)).await;
+
+    let message = Message::builder().body(b"Hello world".to_vec()).build();
+
+    producer
+        .send_with_confirm(message)
+        .await
+        .inspect_err(|e| error!("Execution failed: {}", e))?;
+
+    info!("Publishing links");
+
+    Ok(())
+}
+
+pub async fn run(
+    token: CancellationToken,
+    pool: SqlitePool,
+    producer: Producer<NoDedup>,
+) -> Result<()> {
     info!("starting worker");
 
     loop {
         info!("worker running");
 
+        // if Utc::now().minute() == 0 {
+        if 0 == 0 {
+            _ = prioritize_and_publish_links_to_stream(&producer).await;
+        }
+
         let next = Utc::now().duration_round_up(TimeDelta::minutes(1)).unwrap();
         let wait = (next - Utc::now()).to_std().unwrap_or_default();
 
-        let links = sqlx::query_as::<_, (String,)>(repository::select::DOCUMENTS_TO_CRAWL)
+        let links = sqlx::query_as::<_, (String,)>(repository::select::DOCUMENTS_TO_INDEX)
             .fetch_all(&pool)
             .await
             .inspect_err(|e| error!("Execution failed: {}", e))?;
