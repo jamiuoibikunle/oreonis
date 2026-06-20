@@ -66,13 +66,12 @@ export const Job = () => {
             <section className="flex items-center gap-3">
               <h1 className="text-2xl">{job?.title}</h1>
               <span className="flex-1"></span>
-              <a
+              <button
                 className="bg-blue-500 text-white h-full py-3 px-5 rounded-md"
-                href={job?.url}
-                target="_blank"
+                onClick={() => window.open(job?.url)}
               >
                 Apply Now
-              </a>
+              </button>
               <button className="h-13 aspect-square rounded-md border border-gray-300 flex items-center justify-center">
                 <BsBookmark />
               </button>
