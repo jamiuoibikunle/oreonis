@@ -207,7 +207,7 @@ drogon::Task<> Crawler::hourly_worker() {
         auto db = drogon::app().getDbClient();
         {
             std::vector<std::string> sitemaps;
-            sitemaps.reserve(4);
+            sitemaps.reserve(5);
 
             sitemaps.push_back("https://www.jobberman.com/sitemap-listings-index-en.xml");
             sitemaps.push_back("https://jobs.micro1.ai/sitemap.xml");
