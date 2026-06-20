@@ -46,7 +46,7 @@ export const Jobs = () => {
       <Header />
       <div className="flex-1 p-5 flex gap-5">
         <section
-          className="bg-white rounded-md border border-gray-200 w-full max-w-100 flex-1 flex flex-col gap-4 hover:opacity-50 duration-150 cursor-not-allowed"
+          className="bg-white rounded-md border border-gray-200 w-full lg:max-w-60 xl:max-w-80 flex-1 flex flex-col gap-4 hover:opacity-50 duration-150 cursor-not-allowed"
           onClick={(e) => {
             e.preventDefault();
             toast("Filters coming soon", { position: "bottom-left" });
@@ -164,7 +164,12 @@ const CallToAction = () => {
         Be the first to get latest jobs right to your inbox. We'll send you the
         latest and greatest jobs that match your criteria everyday
       </p>
-      <button className="bg-white text-blue-500 p-4 rounded-md">
+      <button
+        className="bg-white text-blue-500 p-4 rounded-md"
+        onClick={() =>
+          toast("Job alert coming soon", { position: "bottom-left" })
+        }
+      >
         Keep me updated
       </button>
     </div>

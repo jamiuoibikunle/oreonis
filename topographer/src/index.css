@@ -9,6 +9,16 @@
         @apply font-poppins bg-blue-50;
     }
 
+    p,
+    span,
+    button,
+    a,
+    li,
+    input,
+    label {
+        @apply text-[0.8rem];
+    }
+
     h2 {
         @apply text-2xl font-semibold;
     }
