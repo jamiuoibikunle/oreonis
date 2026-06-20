@@ -213,6 +213,7 @@ drogon::Task<> Crawler::hourly_worker() {
             sitemaps.push_back("https://jobs.micro1.ai/sitemap.xml");
             sitemaps.push_back("https://www.fuzu.com/nigeria/sitemap-index.xml.gz");
             sitemaps.push_back("https://www.myjobmag.com/sitemap-sub-jobs.xml");
+            sitemaps.push_back("https://dailyremote.com/sitemap.xml");
 
             std::vector<drogon::Task<>> tasks;
             tasks.reserve(sitemaps.size());
