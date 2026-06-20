@@ -383,21 +383,18 @@ pub async fn run(token: CancellationToken, pool: SqlitePool) -> Result<()> {
     loop {
         info!("worker running");
 
-        let next = Utc::now().duration_round_up(TimeDelta::minutes(1)).unwrap();
+        let next = Utc::now()
+            .duration_round_up(TimeDelta::minutes(1))
+            .unwrap_or_else(|_| Utc::now() + TimeDelta::minutes(1));
         let wait = (next - Utc::now()).to_std().unwrap_or_default();
 
         let links = sqlx::query_as::<_, (String,)>(repository::select::DOCUMENTS)
             .fetch_all(&pool)
-            .await?;
+            .await
+            .inspect_err(|e| error!("Database execution failed: {}", e))
+            .unwrap_or_default();
 
         let client = reqwest::Client::new();
-
-        // _ = process_link(
-        //     &pool,
-        //     &client,
-        //     "https://www.myjobmag.com/job/associate-enterprise-risk-management-flutterwave-2",
-        // )
-        // .await;
 
         let futures: Vec<_> = links
             .iter()
