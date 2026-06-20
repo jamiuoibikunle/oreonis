@@ -139,8 +139,9 @@ fn extract_job_posting(text: &str) -> Vec<JobPosting> {
         .map(|c| if c.is_control() { ' ' } else { c })
         .collect();
 
-    let payload: serde_json::Value =
-        serde_json::from_str(&sanitized).expect("Failed to parse JSON");
+    let payload: serde_json::Value = serde_json::from_str(&sanitized)
+        .inspect_err(|e| error!("Failed to parse JSON: {}", e))
+        .unwrap_or_default();
 
     let job_postings: Vec<_> = match payload.get("@graph").and_then(|f| f.as_array()) {
         Some(graph) => graph
