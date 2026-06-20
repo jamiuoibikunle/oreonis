@@ -200,8 +200,8 @@ drogon::Task<> Crawler::process_sitemap(std::string url) {
     co_return;
 }
 
-drogon::Task<> Crawler::daily_worker() {
-    for (auto next = std::chrono::steady_clock::now(); !shutdown_requested.load(); next += std::chrono::days(1)) {
+drogon::Task<> Crawler::hourly_worker() {
+    for (auto next = std::chrono::steady_clock::now(); !shutdown_requested.load(); next += std::chrono::hours(1)) {
         while (std::chrono::steady_clock::now() <= next) co_await drogon::sleepCoro(drogon::app().getLoop(), 1.0);
 
         auto db = drogon::app().getDbClient();
@@ -247,6 +247,6 @@ drogon::Task<> Crawler::daily_worker() {
 }
 
 drogon::Task<> Crawler::run() {
-    co_await drogon::when_all(daily_worker());
+    co_await drogon::when_all(hourly_worker());
     co_return;
 }
