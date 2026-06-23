@@ -10,7 +10,10 @@ use tokio::time::sleep;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, error, info};
 
-use crate::{repository, utils};
+use crate::{
+    repository::{self, insert},
+    utils,
+};
 
 #[derive(Debug)]
 struct Sitemap {
@@ -96,6 +99,89 @@ async fn process_sitemap(client: &reqwest::Client, sitemap: &str) -> Result<Vec<
     Ok(parsed)
 }
 
+async fn sync_sitemaps(client: &reqwest::Client, pool: &SqlitePool) -> Result<()> {
+    let sitemaps: Vec<&str> = vec![
+        "https://www.jobberman.com/sitemap-listings-index-en.xml",
+        "https://jobs.micro1.ai/sitemap.xml",
+        "https://www.fuzu.com/nigeria/sitemap-index.xml.gz",
+        "https://www.myjobmag.com/sitemap-sub-jobs.xml",
+        "https://dailyremote.com/sitemap.xml",
+    ];
+
+    let user_agent =
+        std::env::var("USER_AGENT").expect("USER_AGENT is missing from environment variables");
+
+    let futures: Vec<_> = sitemaps
+        .iter()
+        .map(async |url| -> Result<()> {
+            let res = client
+                .get(url.to_string())
+                .header("Accept", "*/*")
+                .header("User-Agent", user_agent.clone())
+                .send()
+                .await
+                .inspect_err(|f| error!("Execution failed: {}", f))?;
+
+            let body = res.text().await?;
+
+            let re = Regex::new(r"^(?:https?:\/\/)?(?:www\.)?([^/?#]+)").unwrap();
+            let domain = utils::links::parse_domain(&re, &url).unwrap_or_default();
+
+            sqlx::query(insert::SITEMAP)
+                .bind(&url)
+                .bind(&domain)
+                .bind("manual")
+                .bind("")
+                .execute(pool)
+                .await
+                .inspect_err(|e| error!("Database execution failed: {}", e))?;
+
+            let mut reader = Reader::from_str(&body);
+            reader.config_mut().trim_text(true);
+
+            let mut buf = Vec::new();
+            let mut i_buf = Vec::new();
+
+            loop {
+                match reader.read_event_into(&mut buf)? {
+                    Event::Start(e) if e.name().as_ref() == b"sitemap" => loop {
+                        match reader.read_event_into(&mut buf)? {
+                            Event::Start(e) if e.name().as_ref() == b"loc" => {
+                                if let Event::Text(text) = reader.read_event_into(&mut i_buf)? {
+                                    let loc = text.decode()?.into_owned();
+
+                                    sqlx::query(insert::SITEMAP)
+                                        .bind(&loc)
+                                        .bind(&domain)
+                                        .bind("script")
+                                        .bind("")
+                                        .execute(pool)
+                                        .await
+                                        .inspect_err(|e| {
+                                            error!("Database execution failed: {}", e)
+                                        })?;
+                                }
+                            }
+                            Event::Eof => break,
+                            _ => {}
+                        }
+
+                        i_buf.clear();
+                    },
+                    Event::Eof => break,
+                    _ => {}
+                }
+            }
+
+            Ok(())
+        })
+        .collect::<Vec<_>>();
+
+    _ = join_all(futures).await;
+
+    Ok(())
+}
+
 pub async fn run(token: CancellationToken, pool: SqlitePool) -> Result<()> {
     info!("starting worker");
 
@@ -108,6 +194,8 @@ pub async fn run(token: CancellationToken, pool: SqlitePool) -> Result<()> {
         let wait = (next - Utc::now()).to_std().unwrap_or_default();
 
         let client = reqwest::Client::new();
+
+        _ = sync_sitemaps(&client, &pool).await;
 
         let sitemaps = sqlx::query_as::<_, (String,)>(repository::select::SITEMAPS)
             .fetch_all(&pool)
