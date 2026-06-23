@@ -12,3 +12,9 @@ pub const JOB_POSTING: &str = r#"
         (url, title, description, company, city, region, country, job_location_type, skills, qualifications, responsibilities, employment_type, date_posted, valid_through)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 "#;
+
+pub const SITEMAP: &str = r#"
+    INSERT OR IGNORE INTO sitemaps
+        (url, domain, source, last_modified)
+    VALUES (?, ?, ?, ?)
+"#;
