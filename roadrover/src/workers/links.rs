@@ -158,13 +158,15 @@ fn extract_job_posting(text: &str) -> Vec<JobPosting> {
             let title = jp
                 .get("title")
                 .and_then(|f| f.as_str())
+                .and_then(|f| Some(decode_html_entities(f).to_string()))
+                .and_then(|f| Some(decode_html_entities(&f).to_string()))
                 .unwrap_or_default()
                 .to_string();
             let description = jp
                 .get("description")
                 .and_then(|f| f.as_str())
                 .and_then(|f| Some(decode_html_entities(f).to_string()))
-                .and_then(|t| Some(decode_html_entities(&t).to_string()))
+                .and_then(|f| Some(decode_html_entities(&f).to_string()))
                 .unwrap_or_default();
             let date_posted = jp
                 .get("datePosted")
