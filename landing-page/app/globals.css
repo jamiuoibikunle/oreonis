@@ -1,26 +1,32 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@layer base {
+    p,
+    span,
+    a {
+        @apply text-[0.9rem] font-["Poppins"];
+    }
+
+    h1 {
+        @apply text-6xl font-semibold font-["Playfair_Display"] leading-snug;
+    }
+
+    h2 {
+        @apply text-2xl font-bold;
+    }
+
+    a.solid {
+        @apply py-2.5 px-5 bg-purple-300 rounded-full;
+    }
+
+    a.outlined {
+        @apply py-2.5 px-5 border border-purple-300 rounded-full;
+    }
+
+    .ring-background {
+        @apply absolute w-dvw h-dvh bg-radial-[at_50%_0%] from-white via-purple-300/20 via-50% to-white to-80% z-[-1] -top-10 cursor-none;
+    }
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer utilities {
 }
