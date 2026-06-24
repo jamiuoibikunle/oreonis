@@ -35,7 +35,7 @@ function Hero() {
 
 function Stats() {
   return (
-    <div className="relative flex items-center gap-40 p-20 w-fit mx-auto">
+    <div className="relative flex items-center gap-40 p-20 w-fit max-w-full mx-auto">
       <section className="flex flex-col gap-4 items-center">
         <h2>24/7</h2>
         <p>Continuous Automated Job Hunting</p>

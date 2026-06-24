@@ -15,7 +15,8 @@
         @apply text-2xl font-bold;
     }
 
-    a.solid {
+    a.solid,
+    .solid {
         @apply py-2.5 px-5 bg-purple-300 rounded-full;
     }
 
@@ -23,8 +24,12 @@
         @apply py-2.5 px-5 border border-purple-300 rounded-full;
     }
 
+    input[type="email"] {
+        @apply px-5 py-2.5 border border-purple-300 rounded-full focus:outline-none focus:border-2 focus:border-purple-500 duration-300;
+    }
+
     .ring-background {
-        @apply absolute w-dvw h-dvh bg-radial-[at_50%_0%] from-white via-purple-300/20 via-50% to-white to-80% z-[-1] -top-10 cursor-none;
+        @apply absolute w-full h-dvh bg-radial-[at_50%_0%] from-white via-purple-300/20 via-50% to-white to-80% z-[-1] -top-10 cursor-none;
     }
 }
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Poppins, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/header";
+import { Footer } from "@/components/footer";
 
 const poppins = Poppins({ subsets: ["latin"], display: "swap", weight: "400" });
 const playfair_display = Playfair_Display({
@@ -25,9 +26,10 @@ export default function RootLayout({
       lang="en"
       className={`${playfair_display.className} ${poppins.className}`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="overflow-x-clip">
         <Header />
         <main>{children}</main>
+        <Footer />
       </body>
     </html>
   );
