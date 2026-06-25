@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+@layer base {
+    p,
+    span,
+    a {
+        @apply text-[0.9rem] font-["Poppins"];
+    }
+
+    h1 {
+        @apply text-6xl font-semibold font-["Playfair_Display"] leading-snug;
+    }
+
+    h2 {
+        @apply text-4xl font-bold;
+    }
+
+    h3 {
+        @apply text-2xl font-bold;
+    }
+
+    .solid {
+        @apply py-2.5 px-5 bg-purple-300 rounded-full;
+    }
+
+    a {
+        &.outlined {
+            @apply py-2.5 px-5 border border-purple-300 rounded-full;
+        }
+        &.solid {
+            @apply py-2.5 px-5 bg-purple-300 rounded-full;
+        }
+    }
+
+    input {
+        &[type="email"] {
+            @apply px-5 py-2.5 border border-purple-300 rounded-full focus:outline-none focus:border-2 focus:border-purple-500 duration-300;
+        }
+
+        &[type="checkbox"] {
+            @apply relative appearance-none size-5 border border-gray-300 rounded-xs;
+        }
+
+        &[type="checkbox"]:checked::after {
+            @apply content-['✔️'] absolute inset-0 m-auto text-[75%] opacity-75;
+        }
+
+        &[id="switch"] {
+            @apply appearance-none;
+        }
+
+        + label[for="switch"] {
+            @apply block relative bg-green-500 cursor-pointer w-12 h-6 rounded-full bg-purple-200 border-3 border-purple-200 after:content-[''] after:absolute after:h-full after:aspect-square after:rounded-full after:bg-purple-500 after:left-0 duration-300 after:duration-300;
+        }
+
+        &:checked + label[for="switch"] {
+            @apply after:translate-x-6 bg-orange-200 after:bg-orange-500 border-orange-200 transition-all duration-500;
+        }
+    }
+}
+
+@layer utilities {
+    .ring-background {
+        @apply absolute w-full h-dvh bg-radial-[at_50%_0%] from-white via-purple-300/20 via-50% to-white to-80% -z-1 -top-10;
+    }
+
+    .torus {
+        @apply absolute -z-5 h-28 w-dvw bg-linear-to-r from-purple-400 to-orange-500 blur-[5rem];
+    }
+
+    .divider {
+        & {
+            @apply absolute bg-black/7.5 w-0.5 h-full -z-5;
+        }
+
+        &::before {
+            @apply absolute content-[''] size-3 border border-black/10 z-10 -left-1.5 -top-1.5 bg-white;
+        }
+
+        &::after {
+            @apply absolute content-[''] size-3 border border-black/10 z-10 -left-1.5 -bottom-1.5 bg-white;
+        }
+    }
+
+    .boxed {
+        @apply -z-5 absolute inset-0 h-full w-full border-y border-black/10;
+    }
+}
