@@ -1,4 +1,5 @@
 import { Boxed } from "@/components/boxed";
+import { Divider } from "@/components/divider";
 import { Switch } from "@/components/switch";
 import { base } from "@/config/links";
 import Image from "next/image";
@@ -14,6 +15,52 @@ export default function Home() {
       <Hero />
       <Stats />
       <Features />
+      <Trial />
+    </div>
+  );
+}
+
+function Trial() {
+  return (
+    <div className="relative px-[10vw]">
+      <section className="p-20 flex flex-col gap-4">
+        <Boxed />
+        <h2 className="w-full max-w-140">
+          Supercharge Your Networking With AI-Powered Connections
+        </h2>
+        <p className="w-full max-w-100">
+          Leverage AI to connect with the right people. get referrals, and
+          accelerate your job search
+        </p>
+        <div className="w-20 relative h-1.5 bg-gray-200 rounded-full overflow-clip">
+          <span className="absolute h-full w-1/2 bg-purple-300 rounded-full"></span>
+        </div>
+        <div className="inline-flex gap-4 items-center justify-between">
+          <aside className="inline-grid grid-cols-4 gap-4 items-center">
+            <input
+              type="text"
+              name="title"
+              id="title"
+              placeholder="Job Title"
+            />
+            <input
+              type="text"
+              name="model"
+              id="model"
+              placeholder="Work model"
+            />
+            <input type="text" name="city" id="city" placeholder="City" />
+            <select name="experience" id="experience" defaultValue="" required>
+              <option value="" disabled>
+                Experience level
+              </option>
+              <option value="entry-level">Entry level</option>
+              <option value="senior-level">Senior level</option>
+            </select>
+          </aside>
+          <button className="solid">Search</button>
+        </div>
+      </section>
     </div>
   );
 }
@@ -36,7 +83,7 @@ function Features() {
         <div className="torus top-1/3" />
         <div className="torus bottom-1/3" />
 
-        <div className="col-span-3 p-10 pb-36 border border-gray-300 rounded-xl grid grid-cols-1 gap-4 bg-white/30 backdrop-blur-md overflow-clip h-100">
+        <div className="col-span-3 p-10 pb-36 border border-gray-300 rounded-xl grid grid-cols-1 gap-4 bg-white/30 backdrop-blur-md overflow-clip h-100 shadow">
           <p className="font-semibold text-center">
             1. Get access to remote jobs with ultimate flexibility
           </p>
@@ -104,7 +151,7 @@ function Features() {
             </section>
           ))}
         </div>
-        <div className="col-span-2 p-10 pb-36 border border-gray-300 rounded-xl grid grid-cols-2 gap-4 bg-white/30 backdrop-blur-md overflow-clip h-100">
+        <div className="col-span-2 p-10 pb-36 border border-gray-300 rounded-xl grid grid-cols-2 gap-4 bg-white/30 backdrop-blur-md overflow-clip h-100 shadow">
           <p className="col-span-2 font-semibold text-center">
             2. Work with the best companies
           </p>
@@ -165,7 +212,7 @@ function Features() {
             </section>
           ))}
         </div>
-        <div className="col-span-2 p-10 pb-36 border border-gray-300 rounded-xl flex flex-col gap-4 bg-white/30 backdrop-blur-md overflow-clip h-100">
+        <div className="col-span-2 p-10 pb-36 border border-gray-300 rounded-xl flex flex-col gap-4 bg-white/30 backdrop-blur-md overflow-clip h-100 shadow">
           <p className="col-span-2 font-semibold text-center">
             3. Get Notified
           </p>
@@ -191,7 +238,7 @@ function Features() {
             </p>
           </section>
         </div>
-        <div className="col-span-3 p-10 pb-36 border border-gray-300 rounded-xl flex flex-col gap-4 bg-white/30 backdrop-blur-md overflow-clip h-100">
+        <div className="col-span-3 p-10 pb-36 border border-gray-300 rounded-xl flex flex-col gap-4 bg-white/30 backdrop-blur-md overflow-clip h-100 shadow">
           <p className="col-span-2 font-semibold text-center">
             4. Filter by experience, compensation and more
           </p>

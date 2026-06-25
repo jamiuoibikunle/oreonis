@@ -1,12 +1,11 @@
 import { base } from "@/config/links";
 import Link from "next/link";
-import React from "react";
 import { FaCrown } from "react-icons/fa";
 import { RiArrowRightUpLongFill } from "react-icons/ri";
 
 export const Header = () => {
   return (
-    <div className="px-10 py-3 flex items-center justify-between gap-32">
+    <div className="px-[10vw] py-3 flex items-center justify-between gap-32">
       <Link href="/" className="inline-flex gap-3 items-center">
         <span className="h-6 aspect-square bg-taupe-900 flex items-center justify-center text-white rounded-full">
           <FaCrown />
