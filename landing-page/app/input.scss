@@ -121,3 +121,9 @@
         @apply -z-5 absolute inset-0 h-full w-full border-y border-black/10;
     }
 }
+
+@layer components {
+    label.faq {
+        @apply w-full;
+    }
+}

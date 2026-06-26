@@ -1,5 +1,4 @@
 import { Boxed } from "@/components/boxed";
-import { Divider } from "@/components/divider";
 import { Switch } from "@/components/switch";
 import { base } from "@/config/links";
 import Image from "next/image";
@@ -16,6 +15,67 @@ export default function Home() {
       <Stats />
       <Features />
       <Trial />
+      <FAQs />
+    </div>
+  );
+}
+
+function FAQs() {
+  return (
+    <div className="p-[10vw] bg-radial-[at_100%_0%] from-purple-200 to-orange-100">
+      <div className="flex flex-col gap-10 items-center w-full max-w-200 mx-auto">
+        <h2>Frequently Asked Questions</h2>
+        <p className="w-full max-w-140 text-center">
+          Onboard your own talent pool to Oreonis, invite them to projects, sign
+          contracts and kick the projects simpler than ever.
+        </p>
+        <div>
+          {[
+            {
+              question: "Is the platform really free?",
+              answer:
+                "Yes. You can browse jobs, create your profile, apply to jobs, and track your applications completely free. Premium features will be available as optional upgrades.",
+            },
+            {
+              question: "What do the paid plans include?",
+              answer:
+                "Our upcoming paid plans will include AI-powered tools, advanced job matching, resume optimization, interview preparation, and other features designed to improve your chances of getting hired.",
+            },
+            {
+              question: "Can I cancel my subscription anytime?",
+              answer:
+                "Absolutely. If you subscribe to a paid plan in the future, you can cancel at any time. You'll continue to have access until the end of your billing period.",
+            },
+            {
+              question: "How does AI job matching work?",
+              answer:
+                "Our AI analyzes your profile, skills, experience, and preferences to recommend jobs that best fit your background, helping you spend less time searching and more time applying.",
+            },
+            {
+              question: "When will the premium plans be available?",
+              answer:
+                "We're actively building them. Join for free today, and we'll let you know as soon as premium features are ready.",
+            },
+          ].map(({ question, answer }, index) => (
+            <div key={index} className="overflow-clip">
+              <label className="inline-flex justify-between items-center py-5 peer group w-full">
+                <input
+                  type="checkbox"
+                  name={`faq[${index}]`}
+                  className="hidden"
+                />
+                <span className="font-semibold">{question}</span>
+                <div className="size-6 rounded-full bg-white/50 group-has-checked:bg-purple-300 group-has-checked:rotate-45 text-xl flex items-center justify-center transition-all duration-500">
+                  +
+                </div>
+              </label>
+              <p className="max-h-0 peer-has-checked:max-h-92 peer-has-checked:pb-5 transition-all duration-500 opacity-75">
+                {answer}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
