@@ -1,11 +1,22 @@
 import { Boxed } from "@/components/boxed";
 import { Switch } from "@/components/switch";
 import { base } from "@/config/links";
+import { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { BsBriefcase } from "react-icons/bs";
 import { CiBellOn, CiClock2, CiLocationArrow1 } from "react-icons/ci";
 import { RiGeminiFill } from "react-icons/ri";
+
+export const metadata: Metadata = {
+  title: "Oreonis NG | Modernizing Job Search Experience",
+  description: "Find Smarter Matches. Let AI Do the Scouting for You.",
+  openGraph: {
+    title: "Oreonis NG | Modernizing Job Search Experience",
+    description: "Find Smarter Matches. Let AI Do the Scouting for You.",
+    url: "https://www.oreonis.ng/",
+  },
+};
 
 export default function Home() {
   return (
