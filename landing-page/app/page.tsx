@@ -78,7 +78,7 @@ function Features() {
           funding grants.
         </p>
       </section>
-      <section className="relative grid grid-cols-1 xl:grid-cols-5 gap-10 px-10 py-16 xl:py-20 xl:px-[10vw]">
+      <section className="relative grid grid-cols-1 xl:grid-cols-5 gap-10 px-5 py-16 xl:py-20 xl:px-[10vw]">
         <div className="torus top-1/3" />
         <div className="torus bottom-1/3" />
 
