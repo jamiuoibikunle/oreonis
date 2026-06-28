@@ -15,100 +15,39 @@ export default function Home() {
       <Stats />
       <Features />
       <Trial />
-      <FAQs />
-    </div>
-  );
-}
-
-function FAQs() {
-  return (
-    <div className="p-[10vw] bg-radial-[at_100%_0%] from-purple-200 to-orange-100">
-      <div className="flex flex-col gap-10 items-center w-full max-w-200 mx-auto">
-        <h2>Frequently Asked Questions</h2>
-        <p className="w-full max-w-140 text-center">
-          Onboard your own talent pool to Oreonis, invite them to projects, sign
-          contracts and kick the projects simpler than ever.
-        </p>
-        <div>
-          {[
-            {
-              question: "Is the platform really free?",
-              answer:
-                "Yes. You can browse jobs, create your profile, apply to jobs, and track your applications completely free. Premium features will be available as optional upgrades.",
-            },
-            {
-              question: "What do the paid plans include?",
-              answer:
-                "Our upcoming paid plans will include AI-powered tools, advanced job matching, resume optimization, interview preparation, and other features designed to improve your chances of getting hired.",
-            },
-            {
-              question: "Can I cancel my subscription anytime?",
-              answer:
-                "Absolutely. If you subscribe to a paid plan in the future, you can cancel at any time. You'll continue to have access until the end of your billing period.",
-            },
-            {
-              question: "How does AI job matching work?",
-              answer:
-                "Our AI analyzes your profile, skills, experience, and preferences to recommend jobs that best fit your background, helping you spend less time searching and more time applying.",
-            },
-            {
-              question: "When will the premium plans be available?",
-              answer:
-                "We're actively building them. Join for free today, and we'll let you know as soon as premium features are ready.",
-            },
-          ].map(({ question, answer }, index) => (
-            <div key={index} className="overflow-clip">
-              <label className="inline-flex justify-between items-center py-5 peer group w-full">
-                <input
-                  type="checkbox"
-                  name={`faq[${index}]`}
-                  className="hidden"
-                />
-                <span className="font-semibold">{question}</span>
-                <div className="size-6 rounded-full bg-white/50 group-has-checked:bg-purple-300 group-has-checked:rotate-45 text-xl flex items-center justify-center transition-all duration-500">
-                  +
-                </div>
-              </label>
-              <p className="max-h-0 peer-has-checked:max-h-92 peer-has-checked:pb-5 transition-all duration-500 opacity-75">
-                {answer}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }
 
 function Trial() {
   return (
-    <div className="relative px-[10vw]">
-      <section className="p-20 flex flex-col gap-4">
+    <div className="my-20 relative px-10 xl:px-[10vw]">
+      <section className="py-10 lg:p-10 xl:p-20 flex flex-col gap-4">
         <Boxed />
-        <h2 className="w-full max-w-140">
+        <h2 className="w-full xl:max-w-140 text-center lg:text-left">
           Supercharge Your Networking With AI-Powered Connections
         </h2>
-        <p className="w-full max-w-100">
+        <p className="w-full max-w-100 text-center lg:text-left">
           Leverage AI to connect with the right people. get referrals, and
           accelerate your job search
         </p>
-        <div className="w-20 relative h-1.5 bg-gray-200 rounded-full overflow-clip">
-          <span className="absolute h-full w-1/2 bg-purple-300 rounded-full"></span>
+        <div className="w-20 relative h-1.5 bg-gray-200 rounded-full overflow-clip mx-auto xl:mx-0">
+          <span className="absolute h-full w-1/2 bg-purple-300 rounded-full" />
         </div>
-        <div className="inline-flex gap-4 items-center justify-between">
-          <aside className="inline-grid grid-cols-4 gap-4 items-center">
+        <div className="inline-flex flex-col xl:flex-row gap-4 items-center justify-between">
+          <aside className="inline-grid grid-cols-1 xl:grid-cols-4 gap-4 items-center w-full">
             <input
               type="text"
               name="title"
               id="title"
               placeholder="Job Title"
             />
-            <input
-              type="text"
-              name="model"
-              id="model"
-              placeholder="Work model"
-            />
+            <select name="model" id="model">
+              <option value="">Work model</option>
+              <option value="onsite">Onsite</option>
+              <option value="remote">Remote</option>
+              <option value="hybrid">Hybrid</option>
+            </select>
             <input type="text" name="city" id="city" placeholder="City" />
             <select name="experience" id="experience" defaultValue="" required>
               <option value="" disabled>
@@ -118,7 +57,7 @@ function Trial() {
               <option value="senior-level">Senior level</option>
             </select>
           </aside>
-          <button className="solid">Search</button>
+          <button className="solid w-full xl:w-fit">Search</button>
         </div>
       </section>
     </div>
@@ -127,8 +66,8 @@ function Trial() {
 
 function Features() {
   return (
-    <div className="flex flex-col">
-      <section className="flex flex-col gap-5 items-center p-20">
+    <div className="flex flex-col overflow-clip">
+      <section className="flex flex-col gap-5 items-center py-16 px-10 xl:p-20">
         <RiGeminiFill className="text-purple-300" size={28} />
         <h2 className="w-full max-w-120 leading-snug text-center">
           Find Smarter Matches. Let AI Do the Scouting for You.
@@ -139,11 +78,11 @@ function Features() {
           funding grants.
         </p>
       </section>
-      <section className="relative grid grid-cols-5 gap-10 py-20 px-[10vw]">
+      <section className="relative grid grid-cols-1 xl:grid-cols-5 gap-10 px-10 py-16 xl:py-20 xl:px-[10vw]">
         <div className="torus top-1/3" />
         <div className="torus bottom-1/3" />
 
-        <div className="col-span-3 p-10 pb-36 border border-gray-300 rounded-xl grid grid-cols-1 gap-4 bg-white/30 backdrop-blur-md overflow-clip h-100 shadow">
+        <div className="col-span-1 xl:col-span-3 p-5 xl:p-10 pb-36 border border-gray-300 rounded-xl grid grid-cols-1 gap-4 bg-white/30 backdrop-blur-md overflow-clip h-100 shadow">
           <p className="font-semibold text-center">
             1. Get access to remote jobs with ultimate flexibility
           </p>
@@ -186,10 +125,10 @@ function Features() {
                   />
                 </aside>
                 <aside className="w-full">
-                  <p className="font-semibold">{role}</p>
+                  <p className="font-semibold line-clamp-1">{role}</p>
                   <p className="w-full inline-flex justify-between">
-                    <span>{company}</span>
-                    <span>{time}</span>
+                    <span className="line-clamp-1">{company}</span>
+                    <span className="line-clamp-1">{time}</span>
                   </p>
                 </aside>
               </div>
@@ -211,7 +150,7 @@ function Features() {
             </section>
           ))}
         </div>
-        <div className="col-span-2 p-10 pb-36 border border-gray-300 rounded-xl grid grid-cols-2 gap-4 bg-white/30 backdrop-blur-md overflow-clip h-100 shadow">
+        <div className="col-span-1 xl:col-span-2 p-5 xl:p-10 pb-36 border border-gray-300 rounded-xl grid grid-cols-2 gap-4 bg-white/30 backdrop-blur-md overflow-clip h-100 shadow">
           <p className="col-span-2 font-semibold text-center">
             2. Work with the best companies
           </p>
@@ -266,13 +205,13 @@ function Features() {
                 alt="company"
                 height={20}
                 width={20}
-                className="h-6 w-auto"
+                className="h-4 xl:h-6 w-auto"
               />
-              <span className="font-semibold">{company}</span>
+              <span className="font-semibold truncate">{company}</span>
             </section>
           ))}
         </div>
-        <div className="col-span-2 p-10 pb-36 border border-gray-300 rounded-xl flex flex-col gap-4 bg-white/30 backdrop-blur-md overflow-clip h-100 shadow">
+        <div className="col-span-1 xl:col-span-2 p-5 xl:p-10 pb-36 border border-gray-300 rounded-xl flex flex-col gap-4 bg-white/30 backdrop-blur-md overflow-clip h-100 shadow">
           <p className="col-span-2 font-semibold text-center">
             3. Get Notified
           </p>
@@ -298,7 +237,7 @@ function Features() {
             </p>
           </section>
         </div>
-        <div className="col-span-3 p-10 pb-36 border border-gray-300 rounded-xl flex flex-col gap-4 bg-white/30 backdrop-blur-md overflow-clip h-100 shadow">
+        <div className="col-span-1 xl:col-span-3 p-5 xl:p-10 pb-36 border border-gray-300 rounded-xl flex flex-col gap-4 bg-white/30 backdrop-blur-md overflow-clip h-100 shadow">
           <p className="col-span-2 font-semibold text-center">
             4. Filter by experience, compensation and more
           </p>
@@ -308,7 +247,7 @@ function Features() {
               <span className="cursor-pointer">Reset All</span>
             </div>
             <hr className="text-gray-300" />
-            <div className="inline-flex gap-4 justify-between">
+            <div className="inline-grid grid-cols-2 lg:grid-cols-4 gap-4 justify-between">
               {["Full-time", "Part-time", "Internship", "Project basis"].map(
                 (item, index) => (
                   <aside
@@ -316,14 +255,16 @@ function Features() {
                     className="inline-flex items-center gap-4"
                   >
                     <input type="checkbox" name="filter-type" id={item} />
-                    <label htmlFor={item}>{item}</label>
+                    <label htmlFor={item} className="line-clamp-1">
+                      {item}
+                    </label>
                   </aside>
                 ),
               )}
             </div>
             <p className="pt-6">Salary Range</p>
             <hr className="text-gray-300" />
-            <div className="inline-flex gap-4 justify-between">
+            <div className="inline-grid grid-cols-2 lg:grid-cols-4 gap-4 justify-between">
               {["Under $50K", "$60K-$80K", "$80K-$120K", "$120K+"].map(
                 (item, index) => (
                   <aside
@@ -331,14 +272,16 @@ function Features() {
                     className="inline-flex items-center gap-4"
                   >
                     <input type="checkbox" name="filter-salary" id={item} />
-                    <label htmlFor={item}>{item}</label>
+                    <label htmlFor={item} className="line-clamp-1">
+                      {item}
+                    </label>
                   </aside>
                 ),
               )}
             </div>
             <p className="pt-6">Experience Level</p>
             <hr className="text-gray-300" />
-            <div className="inline-flex gap-4 justify-between">
+            <div className="inline-grid grid-cols-2 lg:grid-cols-4 gap-4 justify-between">
               {["Entry level", "Senior level", "Principal", "Executive"].map(
                 (item, index) => (
                   <aside
@@ -346,7 +289,9 @@ function Features() {
                     className="inline-flex items-center gap-4"
                   >
                     <input type="checkbox" name="filter-salary" id={item} />
-                    <label htmlFor={item}>{item}</label>
+                    <label htmlFor={item} className="line-clamp-1">
+                      {item}
+                    </label>
                   </aside>
                 ),
               )}
@@ -360,7 +305,7 @@ function Features() {
 
 function Hero() {
   return (
-    <div className="relative flex flex-col items-center gap-5 p-20">
+    <div className="relative flex flex-col items-center gap-5 px-10 py-16 xl:p-20">
       <Boxed key="hero" />
 
       <h1 className="w-full max-w-200 text-center">
@@ -371,10 +316,10 @@ function Hero() {
         intelligent algorithm connects you with the resources to succeed.
       </p>
       <section className="grid grid-cols-2 gap-5">
-        <Link href={base} className="solid text-center">
+        <Link href={base} className="solid text-center truncate">
           Try Now!
         </Link>
-        <Link href={base} className="outlined text-center">
+        <Link href={base} className="outlined text-center truncate">
           Go Premium
         </Link>
       </section>
@@ -387,7 +332,7 @@ function Stats() {
     <div className="relative flex items-center justify-center">
       <Boxed key="stats" />
 
-      <div className="relative flex items-center gap-40 p-20 w-fit max-w-full mx-auto">
+      <div className="relative flex flex-col xl:flex-row items-center gap-20 xl:gap-40 py-16 px-10 xl:p-20 w-fit max-w-full mx-auto">
         <section className="flex flex-col gap-4 items-center">
           <h3>24/7</h3>
           <p>Continuous Automated Job Hunting</p>
@@ -401,7 +346,8 @@ function Stats() {
           <p>Cost to Find Your Next Career Move</p>
         </section>
 
-        <div className="w-1/3 h-1/5 absolute inset-0 m-auto border-x-2 border-taupe-900/25"></div>
+        <div className="w-1/3 h-1/5 absolute inset-0 m-auto border-x-2 border-taupe-900/25 hidden xl:block"></div>
+        <div className="h-1/3 w-1/5 absolute inset-0 m-auto border-y-2 border-taupe-900/25 block xl:hidden"></div>
       </div>
     </div>
   );

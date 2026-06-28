@@ -1,3 +1,5 @@
+import { ComponentPropsWithoutRef } from "react";
+
 type BoxedPosition = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
 interface BoxedProps {
@@ -5,6 +7,6 @@ interface BoxedProps {
   key: string;
 }
 
-interface DividerProps {
+interface DividerProps extends ComponentPropsWithoutRef<"div"> {
   position?: number;
 }

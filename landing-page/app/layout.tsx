@@ -26,7 +26,7 @@ export default function RootLayout({
       lang="en"
       className={`${playfair_display.className} ${poppins.className}`}
     >
-      <body className="overflow-x-clip">
+      <body>
         <Header />
         <main>{children}</main>
         <Footer />
