@@ -333,13 +333,6 @@ async fn process_link(pool: &SqlitePool, client: &reqwest::Client, url: &str) ->
             .inspect_err(|e| error!("Database execution failed: {}", e))?;
     }
 
-    _ = sqlx::query(repository::update::CRAWL_COUNT_URL)
-        .bind(2)
-        .bind(url)
-        .execute(pool)
-        .await
-        .inspect_err(|e| error!("Database execution failed: {}", e));
-
     if url.starts_with("https://www.fuzu.com") {
         let re = Regex::new(r"^(?:https?:\/\/)?(?:www\.)?([^/?#]+)").unwrap();
         let domain = utils::links::parse_domain(&re, &url).unwrap_or_default();
