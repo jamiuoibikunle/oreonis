@@ -3,13 +3,14 @@ pub const SITEMAPS: &str = r#"
 "#;
 
 pub const DOCUMENTS: &str = r#"
-        WITH links AS (
-            SELECT
-                url, ROW_NUMBER() OVER (PARTITION BY domain) AS rn
-            FROM
-                documents
+        SELECT url
+            FROM documents d
+        WHERE d.rowid = (
+            SELECT rowid FROM documents
+            WHERE domain = d.domain
+            ORDER BY crawl_count ASC, last_modified DESC
+            LIMIT 1
         )
-        SELECT url FROM links WHERE rn <= 2
     "#;
 
 pub const SCHOLARSHIP_DOCUMENTS: &str = r#"
