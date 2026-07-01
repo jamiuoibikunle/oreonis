@@ -380,8 +380,8 @@ pub async fn run(token: CancellationToken, pool: SqlitePool) -> Result<()> {
         info!("worker running");
 
         let next = Utc::now()
-            .duration_round_up(TimeDelta::minutes(1))
-            .unwrap_or_else(|_| Utc::now() + TimeDelta::minutes(1));
+            .duration_round_up(TimeDelta::seconds(30))
+            .unwrap_or_else(|_| Utc::now() + TimeDelta::seconds(30));
         let wait = (next - Utc::now()).to_std().unwrap_or_default();
 
         let links = sqlx::query_as::<_, (String,)>(repository::select::DOCUMENTS)
