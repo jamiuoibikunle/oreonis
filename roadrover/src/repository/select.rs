@@ -8,8 +8,6 @@ pub const DOCUMENTS: &str = r#"
                 url, ROW_NUMBER() OVER (PARTITION BY domain) AS rn
             FROM
                 documents
-            WHERE
-	            crawl_count = 0
         )
         SELECT url FROM links WHERE rn <= 2
     "#;
