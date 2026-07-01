@@ -1,3 +1,3 @@
-const base = "https://app.oreonis.ng";
+const base = "https://jobs.oreonis.ng";
 
 export { base };
