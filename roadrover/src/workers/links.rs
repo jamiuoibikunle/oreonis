@@ -297,20 +297,45 @@ async fn process_link(pool: &SqlitePool, client: &reqwest::Client, url: &str) ->
         .await
         .inspect_err(|f| error!("Database execution failed: {}", f))?;
 
-    let postings: Vec<JobPosting> = {
+    let postings: Vec<JobPosting>;
+
+    {
         let document = Html::parse_document(&text);
-        let selector = Selector::parse("script[type='application/ld+json']").unwrap();
 
-        let raw_linked_data: Vec<_> = document
-            .select(&selector)
-            .map(|f| f.inner_html().to_string())
-            .collect();
+        if url.starts_with("https://jobs.micro1.ai/") {
+            let selector = Selector::parse("script").unwrap();
 
-        raw_linked_data
-            .iter()
-            .flat_map(|ld| extract_job_posting(ld))
-            .collect()
-    };
+            postings = document
+                .select(&selector)
+                .map(|script| script.inner_html())
+                .map(|s| s.replace("self.__next_f.push(", ""))
+                .filter(|f| !f.is_empty())
+                .map(|mut f| {
+                    f.pop();
+                    f
+                })
+                .filter_map(|f| {
+                    let arr = serde_json::from_str::<serde_json::Value>(&f).ok()?;
+                    arr.get(1).cloned()
+                })
+                .filter_map(|f| {
+                    let raw_str = f.as_str()?;
+                    let obj = serde_json::from_str::<serde_json::Value>(raw_str).ok()?;
+                    obj.get("@context")?;
+                    Some(obj.to_string())
+                })
+                .flat_map(|f| extract_job_posting(&f))
+                .collect();
+        } else {
+            let selector = Selector::parse("script[type='application/ld+json']").unwrap();
+
+            postings = document
+                .select(&selector)
+                .map(|f| f.inner_html().to_string())
+                .flat_map(|f| extract_job_posting(&f))
+                .collect();
+        };
+    }
 
     for jp in postings.iter() {
         sqlx::query(repository::insert::JOB_POSTING)
