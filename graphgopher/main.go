@@ -1,10 +1,15 @@
 package main
 
 import (
+	"context"
 	"crawler/graphgopher/database"
 	"crawler/graphgopher/modules/jobs"
+	"crawler/graphgopher/modules/users"
+	"database/sql"
+	"embed"
 	_ "embed"
 	"log"
+	"os"
 
 	"time"
 
@@ -13,22 +18,58 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/cors"
 	"github.com/gofiber/fiber/v3/middleware/limiter"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/pressly/goose/v3"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
 	_ "github.com/joho/godotenv/autoload"
 	_ "modernc.org/sqlite"
 )
 
+//go:embed database/migrations/*.sql
+var migrations embed.FS
+
+func migrateDB() {
+
+	db, err := sql.Open("pgx", os.Getenv("POSTGRES_DATABASE_URL"))
+	if err != nil {
+		slog.Error("Failed to migrate DB", "error", err.Error())
+		return
+	}
+
+	goose.SetBaseFS(migrations)
+	if err = goose.SetDialect("postgres"); err != nil {
+		slog.Error("Failed to migrate DB", "error", err.Error())
+		return
+	}
+
+	if err = goose.Up(db, "database/migrations"); err != nil {
+		slog.Error("Failed to migrate DB", "error", err.Error())
+		return
+	}
+}
+
 func main() {
 	slog.Info("Starting graphgropher")
 
-	db, err := database.New("/database/crawler.db")
+	db, err := database.New("../database/crawler.db")
 	if err != nil {
 		slog.Error("Failed to open database", "error", err.Error())
 		return
 	}
 	defer db.Close()
 
+	pool, err := pgxpool.New(context.Background(), os.Getenv("POSTGRES_DATABASE_URL"))
+	if err != nil {
+		slog.Error("Failed to open database", "error", err.Error())
+		return
+	}
+	defer pool.Close()
+
 	db.Get().Exec("PRAGMA journal_mode=WAL")
 	db.Get().Exec("PRAGMA busy_timeout=5000")
+
+	migrateDB()
 
 	app := fiber.New()
 
@@ -47,6 +88,7 @@ func main() {
 	})
 
 	jobs.SetupRoutes(app, db)
+	users.SetupRoutes(app, pool)
 
 	log.Fatal(app.Listen(":8082"))
 }
