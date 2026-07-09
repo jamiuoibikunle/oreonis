@@ -52,7 +52,7 @@ func migrateDB() {
 func main() {
 	slog.Info("Starting graphgropher")
 
-	db, err := database.New("../database/crawler.db")
+	db, err := database.New("/database/crawler.db")
 	if err != nil {
 		slog.Error("Failed to open database", "error", err.Error())
 		return
