@@ -3,8 +3,11 @@ package users
 import (
 	"fmt"
 	"log/slog"
+	"os"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -60,6 +63,17 @@ func SetupRoutes(app *fiber.App, pool *pgxpool.Pool) {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Login credentials are invalid"})
 		}
 
-		return c.JSON(fiber.Map{"status": true, "message": fmt.Sprintf("Successfully signed in as %s %s", first_name, last_name)})
+		token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+			"first_name": first_name,
+			"last_name":  last_name,
+			"email":      req.Email,
+			"exp":        time.Now().Add(30 * 24 * time.Hour).Unix(),
+			"iat":        time.Now().Unix(),
+		})
+
+		secret_key := []byte(os.Getenv("JWT_SECRET_KEY"))
+		signed_token, _ := token.SignedString(secret_key)
+
+		return c.JSON(fiber.Map{"status": true, "message": fmt.Sprintf("Successfully signed in as %s %s", first_name, last_name), "token": signed_token})
 	})
 }
