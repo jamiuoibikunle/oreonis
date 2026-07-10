@@ -62,6 +62,10 @@ func main() {
 	slog.Info("Starting graphgropher")
 
 	sqlite_database_url := os.Getenv("SQLITE_DATABASE_URL")
+	if len(sqlite_database_url) == 0 {
+		sqlite_database_url = "/database/crawler.db"
+	}
+
 	db, err := database.New(sqlite_database_url)
 	if err != nil {
 		slog.Error("Failed to open database", "error", err.Error())
@@ -99,7 +103,7 @@ func main() {
 		return c.JSON(fiber.Map{"status": true, "message": "OK"})
 	})
 
-	jobs.SetupRoutes(app, db)
+	jobs.SetupRoutes(app, db, pool)
 	users.SetupRoutes(app, pool)
 
 	log.Fatal(app.Listen(":8082"))
