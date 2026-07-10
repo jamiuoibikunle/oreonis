@@ -30,6 +30,9 @@ func SetupRoutes(app *fiber.App, pool *pgxpool.Pool) {
 	account.Get("/roles", func(c fiber.Ctx) error {
 		return getRoles(c, pool)
 	})
+	account.Put("/roles/:id", func(c fiber.Ctx) error {
+		return updateRole(c, pool)
+	})
 	account.Delete("/roles/:id", func(c fiber.Ctx) error {
 		return deleteRole(c, pool)
 	})

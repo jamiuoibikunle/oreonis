@@ -125,3 +125,33 @@ func deleteRole(c fiber.Ctx, pool *pgxpool.Pool) error {
 
 	return c.JSON(fiber.Map{"status": true, "message": "Successfully removed role"})
 }
+
+func updateRole(c fiber.Ctx, pool *pgxpool.Pool) error {
+	rid := c.Params("id")
+	uid := c.Locals("claims").(*utils.AccessClaims).UserID
+
+	var req UpdateRoleDTO
+
+	if err := c.Bind().Body(&req); err != nil {
+		slog.Error("Failed to bind request", "error", err.Error())
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to parse request body. Please make sure no required fields are missing", "error": err.Error()})
+	}
+
+	query := `
+		UPDATE roles SET
+				title = COALESCE($3, title),
+				company = COALESCE($4, company),
+				responsibilities = COALESCE($5, responsibilities),
+				started_at = COALESCE($6, started_at),
+				ended_at = COALESCE($7, ended_at),
+				status = COALESCE($8, status)
+		WHERE id = $1 AND user_id = $2
+	`
+
+	if _, err := pool.Exec(c.Context(), query, rid, uid, req.Title, req.Company, req.Responsibilities, req.StartedAt, req.EndedAt, req.Status); err != nil {
+		slog.Error("Failed to update role", "error", err.Error())
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to update role. Please try again later"})
+	}
+
+	return c.JSON(fiber.Map{"status": true, "message": "Successfully updated role"})
+}
