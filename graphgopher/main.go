@@ -15,6 +15,7 @@ import (
 
 	"log/slog"
 
+	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/cors"
 	"github.com/gofiber/fiber/v3/middleware/limiter"
@@ -28,6 +29,14 @@ import (
 
 //go:embed database/migrations/*.sql
 var migrations embed.FS
+
+type Validator struct {
+	validate *validator.Validate
+}
+
+func (v *Validator) Validate(out any) error {
+	return v.validate.Struct(out)
+}
 
 func migrateDB() {
 
@@ -52,7 +61,8 @@ func migrateDB() {
 func main() {
 	slog.Info("Starting graphgropher")
 
-	db, err := database.New("/database/crawler.db")
+	sqlite_database_url := os.Getenv("SQLITE_DATABASE_URL")
+	db, err := database.New(sqlite_database_url)
 	if err != nil {
 		slog.Error("Failed to open database", "error", err.Error())
 		return
@@ -71,7 +81,9 @@ func main() {
 
 	migrateDB()
 
-	app := fiber.New()
+	app := fiber.New(fiber.Config{
+		StructValidator: &Validator{validate: validator.New()},
+	})
 
 	app.Use(cors.New())
 	app.Use(limiter.New(limiter.Config{
