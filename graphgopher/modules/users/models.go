@@ -1,13 +1,56 @@
 package users
 
+import "time"
+
 type CreateUserDTO struct {
 	FirstName string `json:"first_name"`
 	LastName  string `json:"last_name"`
-	Email     string `json:"email" binding:"required,email"`
-	Password  string `json:"password" binding:"required"`
+	Email     string `json:"email" validate:"required,email"`
+	Password  string `json:"password" validate:"required"`
 }
 
 type LoginUserDTO struct {
-	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required"`
+	Email    string `json:"email" validate:"required,email"`
+	Password string `json:"password" validate:"required"`
+}
+
+type UpdateAccountDTO struct {
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+}
+
+type AddRoleDTO struct {
+	Title            string    `json:"title" validate:"required"`
+	Company          string    `json:"company" validate:"required"`
+	Responsibilities string    `json:"responsibilities"`
+	StartedAt        time.Time `json:"started_at" validate:"required"`
+	EndedAt          time.Time `json:"ended_at"`
+	Status           string    `json:"status"`
+}
+
+type UpdateRoleDTO struct {
+	Title            string    `json:"title"`
+	Company          string    `json:"company"`
+	Responsibilities string    `json:"responsibilities"`
+	StartedAt        time.Time `json:"started_at"`
+	EndedAt          time.Time `json:"ended_at"`
+	Status           string    `json:"status"`
+}
+
+type GetAccountResponse struct {
+	ID        int    `json:"id"`
+	Email     string `json:"email"`
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+	Status    string `json:"status"`
+}
+
+type GetRoleResponse struct {
+	ID               int       `json:"id"`
+	Title            string    `json:"title"`
+	Company          string    `json:"company"`
+	Responsibilities string    `json:"responsibilities"`
+	StartedAt        time.Time `json:"started_at"`
+	EndedAt          time.Time `json:"ended_at"`
+	Status           string    `json:"status"`
 }
