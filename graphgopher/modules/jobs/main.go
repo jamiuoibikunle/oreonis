@@ -10,14 +10,18 @@ import (
 
 func SetupRoutes(app *fiber.App, db *database.Database, pool *pgxpool.Pool) {
 	api := app.Group("/api/jobs")
+	vapi := app.Group("/api/v1/jobs")
 
-	api.Get("/", func(c fiber.Ctx) error {
-		return getJobs(c, db)
-	})
-	api.Use(middlewares.RequireAuth()).Get("/personalized", func(c fiber.Ctx) error {
-		return getPersonalized(c, db, pool)
+	api.Use(middlewares.OptionalAuth()).Get("/", func(c fiber.Ctx) error {
+		return getJobs(c, db, pool)
 	})
 	api.Get("/:id", func(c fiber.Ctx) error {
+		return getJob(c, db)
+	})
+	vapi.Use(middlewares.OptionalAuth()).Get("/", func(c fiber.Ctx) error {
+		return getJobs(c, db, pool)
+	})
+	vapi.Get("/:id", func(c fiber.Ctx) error {
 		return getJob(c, db)
 	})
 }

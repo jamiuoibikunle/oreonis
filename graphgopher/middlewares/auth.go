@@ -24,3 +24,19 @@ func RequireAuth() fiber.Handler {
 		return c.Next()
 	}
 }
+
+func OptionalAuth() fiber.Handler {
+	return func(c fiber.Ctx) error {
+		authorization := c.Request().Header.Peek("Authorization")
+		token := strings.Replace(string(authorization), "Bearer ", "", 1)
+
+		claims, err := utils.ParseAndValidate(token)
+		if err != nil {
+			return c.Next()
+		}
+
+		c.Locals("claims", claims)
+
+		return c.Next()
+	}
+}
