@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { CiCompass1, CiSearch } from "react-icons/ci";
 import { useDispatch } from "react-redux";
 import { handleSearchInput } from "../store/search";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 
 export const Header = () => {
@@ -21,7 +21,7 @@ export const Header = () => {
         <span className="font-semibold">Oreonis</span>
       </p>
       <section className="flex items-center gap-10">
-        <button onClick={triggerComingShortly}>Jobs</button>
+        <Link to="/">Jobs</Link>
         <button onClick={triggerComingShortly}>Scholarships</button>
         <button onClick={triggerComingShortly}>Saved</button>
       </section>
@@ -45,8 +45,8 @@ export const Header = () => {
         />
       </section>
       <section className="inline-flex items-center gap-5">
-        <button onClick={triggerComingShortly}>Login</button>
-        <button onClick={triggerComingShortly}>Sign Up</button>
+        <Link to="/auth/login">Login</Link>
+        <Link to="/auth/signup">Sign Up</Link>
       </section>
     </div>
   );

@@ -2,6 +2,9 @@ import { Route, Routes } from "react-router-dom";
 import { Jobs } from "./views/Jobs";
 import { Auth } from "./views/Auth";
 import { Job } from "./views/Job";
+import { Login } from "./views/auth/Login";
+import { Signup } from "./views/auth/Signup";
+import { ToastContainer } from "react-toastify";
 
 const App = () => {
   return (
@@ -16,9 +19,13 @@ const App = () => {
         <Routes>
           <Route path="/" element={<Jobs />} />
           <Route path="/jobs/:id" element={<Job />} />
-          <Route path="/auth" element={<Auth />} />
+          <Route path="/auth" element={<Auth />}>
+            <Route path="login" element={<Login />} />
+            <Route path="signup" element={<Signup />} />
+          </Route>
         </Routes>
       </div>
+      <ToastContainer />
     </div>
   );
 };

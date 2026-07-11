@@ -23,11 +23,16 @@ export const Jobs = () => {
 
   useEffect(() => {
     const fetchJobs = async () => {
+      const token = localStorage.getItem("token");
+
       const { data } = await axios.get(endpoints.base + "/api/jobs", {
         params: {
           page: searchSelector.page,
           limit: searchSelector.limit,
           search: searchSelector.search,
+        },
+        headers: {
+          Authorization: "Bearer " + token,
         },
       });
 
