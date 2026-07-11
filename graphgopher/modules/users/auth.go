@@ -31,7 +31,7 @@ func signup(c fiber.Ctx, pool *pgxpool.Pool) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Could not create an account for you at the moment. Kindly check you're not using a duplicate email"})
 	}
 
-	return c.JSON(fiber.Map{"status": true, "message": fmt.Sprintf("Successfully signup up as %s %s", req.FirstName, req.LastName)})
+	return c.JSON(fiber.Map{"status": true, "message": fmt.Sprintf("Successfully signed up as %s %s. Kindly login to continue", req.FirstName, req.LastName)})
 }
 
 func login(c fiber.Ctx, pool *pgxpool.Pool) error {
