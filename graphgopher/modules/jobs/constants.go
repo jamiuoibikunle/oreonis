@@ -49,7 +49,7 @@ const jobsQueryWithoutMatch = `
 		jp.valid_through,
 		jp.created_at,
 		jp.updated_at
-	FROM documents_fts fts
-	INNER JOIN job_postings jp ON jp.url = fts.url
+	FROM job_postings jp
+	ORDER BY jp.date_posted DESC
 	LIMIT $1 OFFSET $2
 `
