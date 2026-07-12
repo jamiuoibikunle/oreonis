@@ -21,3 +21,9 @@ interface Job {
   created_at: string;
   updated_at: string;
 }
+
+interface IUser {
+  firstName: string;
+  lastName: string;
+  email: string;
+}

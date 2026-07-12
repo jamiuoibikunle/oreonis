@@ -2,7 +2,7 @@ import axios from "axios";
 import { useState } from "react";
 import { FaFacebookF, FaLinkedinIn, FaMeta, FaXTwitter } from "react-icons/fa6";
 import { Link, useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast, ToastContainer } from "react-toastify";
 import { endpoints } from "../../endpoints";
 
 export const Signup = () => {
@@ -129,6 +129,7 @@ export const Signup = () => {
           </button>
         </section>
       </div>
+      <ToastContainer />
     </div>
   );
 };
