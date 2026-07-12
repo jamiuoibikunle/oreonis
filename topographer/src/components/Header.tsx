@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { handleSearchInput } from "../store/search";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { BsChevronDown, BsPerson } from "react-icons/bs";
+import { BsChevronDown, BsFillPersonFill } from "react-icons/bs";
 import type { RootState } from "../store";
 
 export const Header = () => {
@@ -61,7 +61,7 @@ export const Header = () => {
           className="inline-flex gap-4 items-center py-2 px-4 border border-blue-100 rounded-full"
         >
           <p className="inline-flex gap-2 items-center">
-            <BsPerson />
+            <BsFillPersonFill />
             <span>
               {store.user?.firstName} {store.user?.lastName}
             </span>
