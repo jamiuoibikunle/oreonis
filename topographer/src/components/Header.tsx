@@ -1,13 +1,17 @@
 import { useRef } from "react";
 import { CiCompass1, CiSearch } from "react-icons/ci";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { handleSearchInput } from "../store/search";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
+import { BsChevronDown, BsPerson } from "react-icons/bs";
+import type { RootState } from "../store";
 
 export const Header = () => {
   const dispatch = useDispatch();
   const timeout = useRef(0);
+
+  const store = useSelector((state: RootState) => state.user);
 
   const [searchParams] = useSearchParams();
 
@@ -45,8 +49,25 @@ export const Header = () => {
         />
       </section>
       <section className="inline-flex items-center gap-5">
-        <Link to="/auth/login">Login</Link>
-        <Link to="/auth/signup">Sign Up</Link>
+        <Link hidden={store.token ? true : false} to="/auth/login">
+          Login
+        </Link>
+        <Link hidden={store.token ? true : false} to="/auth/signup">
+          Sign Up
+        </Link>
+        <Link
+          hidden={!store.token ? true : false}
+          to="/profile"
+          className="inline-flex gap-4 items-center py-2 px-4 border border-blue-100 rounded-full"
+        >
+          <p className="inline-flex gap-2 items-center">
+            <BsPerson />
+            <span>
+              {store.user?.firstName} {store.user?.lastName}
+            </span>
+          </p>
+          <BsChevronDown size={14} />
+        </Link>
       </section>
     </div>
   );
