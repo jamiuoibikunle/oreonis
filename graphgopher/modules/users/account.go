@@ -9,25 +9,24 @@ import (
 )
 
 func getAccount(c fiber.Ctx, pool *pgxpool.Pool) error {
-	email := c.Locals("claims").(*utils.AccessClaims).UserID
+	uid := c.Locals("claims").(*utils.AccessClaims).UserID
 
 	query := `
 		SELECT
-			id, first_name, last_name, status
+			email, first_name, last_name, status
 		FROM users
-			WHERE email = $1
+			WHERE id = $1
 	`
 
-	var id int
-	var first_name, last_name, status string
+	var email, first_name, last_name, status string
 
-	if err := pool.QueryRow(c.Context(), query, email).Scan(&id, &first_name, &last_name, &status); err != nil {
+	if err := pool.QueryRow(c.Context(), query, uid).Scan(&email, &first_name, &last_name, &status); err != nil {
 		slog.Error("Failed to fetch account", "error", err.Error())
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Could not fetch account's details at the moment"})
 	}
 
 	return c.JSON(fiber.Map{"status": true, "message": "Successfully fetched account's details", "data": GetAccountResponse{
-		ID:        id,
+		ID:        uid,
 		Email:     email,
 		FirstName: first_name,
 		LastName:  last_name,
