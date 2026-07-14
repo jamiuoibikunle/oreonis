@@ -64,19 +64,18 @@ export const Job = () => {
         </button>
         <div className="absolute inset-0 top-20 bg-white rounded-t-3xl py-10 px-20 grid grid-cols-3 gap-10 overflow-auto maxh-h-[calc(100dvh-80px)]">
           <section className="col-span-2 flex flex-col gap-5">
-            <section className="flex items-center gap-3">
+            <section className="flex gap-10 justify-between items-center">
               <h1 className="text-2xl">{job?.title}</h1>
-              <span className="flex-1"></span>
               <button
-                className="bg-blue-500 text-white h-full py-3 px-5 rounded-md"
+                className="bg-brand-primary text-white h-fit py-3 px-5 rounded-md"
                 onClick={() => window.open(job?.url)}
               >
-                Apply Now
+                <span className="line-clamp-1">Apply Now</span>
               </button>
-              <button className="h-13 aspect-square rounded-md border border-gray-300 flex items-center justify-center">
+              <button className="h-13 aspect-square rounded-md border border-brand-primary/15 flex items-center justify-center">
                 <BsBookmark />
               </button>
-              <button className="h-13 aspect-square rounded-md border border-gray-300 flex items-center justify-center">
+              <button className="h-13 aspect-square rounded-md border border-brand-primary/15 flex items-center justify-center">
                 <BsShare />
               </button>
             </section>
@@ -89,13 +88,13 @@ export const Job = () => {
                 </p>
               </section>
               <div className="inline-flex gap-4">
-                <p className="bg-blue-50 px-3 py-2 rounded-md">
+                <p className="bg-brand-primary/15 px-3 py-2 rounded-md">
                   {job?.employment_type}
                 </p>
-                <p className="bg-blue-50 px-3 py-2 rounded-md">
+                <p className="bg-brand-primary/15 px-3 py-2 rounded-md">
                   {job?.qualifications}
                 </p>
-                <p className="bg-blue-50 px-3 py-2 rounded-md">
+                <p className="bg-brand-primary/15 px-3 py-2 rounded-md">
                   {new Date(job?.valid_through || "").toLocaleDateString(
                     "en-US",
                     {
@@ -136,13 +135,13 @@ export const Job = () => {
                     </button>
                   </section>
                   <section className="inline-flex gap-4">
-                    <p className="bg-blue-50 px-3 py-2 rounded-md">
+                    <p className="bg-brand-primary/15 px-3 py-2 rounded-md">
                       {similar.employment_type || "Unspecified"}
                     </p>
-                    <p className="bg-blue-50 px-3 py-2 rounded-md">
+                    <p className="bg-brand-primary/15 px-3 py-2 rounded-md">
                       {similar.job_location_type.length ? "Remote" : "Onsite"}
                     </p>
-                    <p className="bg-blue-50 px-3 py-2 rounded-md">
+                    <p className="bg-brand-primary/15 px-3 py-2 rounded-md">
                       {similar.qualifications}
                     </p>
                   </section>
