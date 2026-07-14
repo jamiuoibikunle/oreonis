@@ -13,6 +13,8 @@ import { handlePageChange } from "../store/search";
 import { toast, ToastContainer } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import { parseDatesAsPayload } from "../utils/dates";
+import { setToken, setUser } from "../store/user";
+import type { Job } from "../types";
 
 export const Jobs = () => {
   const searchSelector = useSelector((state: RootState) => state.search);
@@ -20,9 +22,47 @@ export const Jobs = () => {
 
   const [jobs, setJobs] = useState<Job[]>([]);
   const [, setTotal] = useState(0);
+  const [, setLoading] = useState(true);
+  const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    const fetchAccount = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+
+        const { data } = await axios.get(endpoints.base + "/api/v1/account", {
+          headers: { Authorization: "Bearer " + token },
+        });
+
+        dispatch(
+          setUser({
+            firstName: data?.data?.first_name,
+            lastName: data?.data?.last_name,
+            email: data?.data?.email,
+          }),
+        );
+
+        dispatch(setToken(token || ""));
+      } catch (err: unknown) {
+        if (axios.isAxiosError(err)) {
+          toast.error(err.response?.data?.message || err?.message, {
+            position: "bottom-left",
+          });
+        }
+      } finally {
+        setLoading(false);
+        setStep(1);
+      }
+    };
+
+    fetchAccount();
+  }, []);
 
   useEffect(() => {
     const fetchJobs = async () => {
+      if (step != 1) return;
+
       const token = localStorage.getItem("token");
 
       const { data } = await axios.get(endpoints.base + "/api/jobs", {
@@ -43,7 +83,7 @@ export const Jobs = () => {
     };
 
     fetchJobs();
-  }, [searchSelector]);
+  }, [searchSelector, step]);
 
   return (
     <div className="min-h-dvh">

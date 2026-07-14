@@ -4,14 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"strconv"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 )
 
 type AccessClaims struct {
-	UserID string `json:"uid"`
+	UserID int    `json:"uid"`
 	Role   string `json:"role"`
 	jwt.RegisteredClaims
 }
@@ -20,7 +19,7 @@ func IssueToken(id int, user string) (string, error) {
 	now := time.Now()
 
 	claims := AccessClaims{
-		UserID: strconv.Itoa(id),
+		UserID: id,
 		Role:   "user",
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    "oreonis-api",

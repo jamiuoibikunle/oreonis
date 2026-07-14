@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 interface Job {
   id: string;
   url: string;
@@ -20,4 +22,29 @@ interface Job {
   salary_period: string;
   created_at: string;
   updated_at: string;
+}
+
+interface IUser {
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
+interface FormProviderType {
+  onSubmit: () => void;
+  children: ReactNode;
+}
+
+type InputFieldType = React.ComponentPropsWithoutRef<"input"> & {
+  label: string;
+};
+
+interface Role {
+  id: string;
+  title: string;
+  company: string;
+  responsibilities: string;
+  started_at: string;
+  ended_at: string;
+  status: string;
 }
