@@ -33,7 +33,7 @@ const About = () => {
           placeholder="Nothing to see here. Click to edit"
           className="py-3 focus:outline-none"
         />
-        <button className="w-fit  p-3 bg-blue-500 text-white rounded-full">
+        <button className="w-fit  p-3 bg-brand-primary text-white rounded-full">
           Save Changes
         </button>
       </div>
@@ -131,7 +131,7 @@ const ContactDetails = () => {
         />
         <button
           onClick={handleSubmit}
-          className="w-fit  p-3 bg-blue-500 text-white rounded-full"
+          className="w-fit  p-3 bg-brand-primary text-white rounded-full"
         >
           Save Changes
         </button>
@@ -229,12 +229,12 @@ const Experience = () => {
 
   return (
     <section className="flex flex-col shadow rounded-lg">
-      <div className="flex items-center justify-between">
-        <span className="p-3">Experience</span>
+      <div className="p-3 flex items-center justify-between">
+        <span>Experience</span>
         <button
           onClick={() => setShouldEdit(true)}
           hidden={shouldEdit}
-          className="text-blue-500"
+          className="text-brand-primary"
         >
           Add
         </button>
@@ -290,7 +290,7 @@ const Experience = () => {
         </p>
         <button
           onClick={handleSubmit}
-          className="w-fit p-3 bg-blue-500 text-white rounded-full"
+          className="w-fit p-3 bg-brand-primary text-white rounded-full"
         >
           Save Changes
         </button>
@@ -365,7 +365,7 @@ export const RoleCard = ({
         <button
           hidden={shouldDelete}
           onClick={() => setShouldDelete(true)}
-          className="text-red-700"
+          className="text-red-500"
         >
           <MdDelete size={20} />
         </button>
@@ -389,7 +389,7 @@ export const RoleCard = ({
           </button>
           <button
             onClick={() => setShouldDelete(false)}
-            className="bg-blue-500 text-white w-fit py-2 px-4 rounded-lg"
+            className="bg-brand-primary text-white w-fit py-2 px-4 rounded-lg"
           >
             Cancel
           </button>

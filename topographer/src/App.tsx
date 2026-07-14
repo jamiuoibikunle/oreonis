@@ -1,6 +1,6 @@
 import { Route, Routes } from "react-router-dom";
 import { Jobs } from "./views/Jobs";
-import { Auth } from "./views/Auth";
+import { Auth } from "./views/auth/Auth";
 import { Job } from "./views/Job";
 import { Login } from "./views/auth/Login";
 import { Signup } from "./views/auth/Signup";

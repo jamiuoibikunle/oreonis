@@ -1,6 +1,5 @@
 import axios from "axios";
-import { useState } from "react";
-import { FaFacebookF, FaLinkedinIn, FaMeta, FaXTwitter } from "react-icons/fa6";
+import { useState, type ChangeEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast, ToastContainer } from "react-toastify";
 import { endpoints } from "../../endpoints";
@@ -9,12 +8,17 @@ export const Signup = () => {
   const navigate = useNavigate();
 
   const handleToast = () =>
-    toast("Social login is coming soon", { position: "bottom-left" });
+    toast.info("Social login is coming soon", {
+      position: "bottom-left",
+      autoClose: 2500,
+    });
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [form, setForm] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    password: "",
+  });
 
   const [loading, setLoading] = useState(false);
 
@@ -27,17 +31,20 @@ export const Signup = () => {
       const { data } = await axios.post(
         endpoints.base + "/api/v1/auth/signup",
         {
-          first_name: firstName,
-          last_name: lastName,
-          email: email,
-          password: password,
+          first_name: form.firstName,
+          last_name: form.lastName,
+          email: form.email,
+          password: form.password,
         },
       );
 
       toast.info(data.message, {
         position: "bottom-left",
         autoClose: 2000,
-        onClose: () => navigate("/auth/login"),
+        onClose: () => {
+          localStorage.setItem("token", data.token);
+          navigate("/");
+        },
       });
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
@@ -49,85 +56,100 @@ export const Signup = () => {
     }
   };
 
+  const onChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
   return (
-    <div className="flex-1 bg-white flex items-center justify-center py-20">
-      <div className="flex flex-col gap-5 items-center w-full max-w-140">
-        <p className="text-2xl font-light">Sign up to Oreonis</p>
-        <p>
-          Get tailored job recommendations. Already have an Oreonis account?{" "}
-          <Link to="/auth/login" className="text-blue-600">
-            Log in
-          </Link>
-        </p>
-        <form onSubmit={handleSubmit} className="w-full grid grid-cols-2 gap-5">
-          <label htmlFor="firstName" className="flex flex-col gap-4">
-            <span>First name</span>
-            <input
-              onChange={(e) => setFirstName(e.target.value)}
-              type="text"
-              name="firstName"
-              id="firstName"
-              className="outline-none border border-gray-300 rounded-lg p-2 focus:border-2 focus:border-blue-500 duration-300"
-            />
-          </label>
-          <label htmlFor="lastName" className="flex flex-col gap-4">
-            <span>Last name</span>
-            <input
-              onChange={(e) => setLastName(e.target.value)}
-              type="text"
-              name="lastName"
-              id="lastName"
-              className="outline-none border border-gray-300 rounded-lg p-2 focus:border-2 focus:border-blue-500 duration-300"
-            />
-          </label>
-          <label htmlFor="email" className="col-span-2 flex flex-col gap-4">
-            <span>Email</span>
-            <input
-              onChange={(e) => setEmail(e.target.value)}
-              type="email"
-              name="email"
-              id="email"
-              className="outline-none border border-gray-300 rounded-lg p-2 focus:border-2 focus:border-blue-500 duration-300"
-            />
-          </label>
-          <label htmlFor="password" className="col-span-2 flex flex-col gap-4">
-            <span>Password</span>
-            <input
-              onChange={(e) => setPassword(e.target.value)}
-              type="password"
-              name="password"
-              id="password"
-              className="outline-none border border-gray-300 rounded-lg p-2 focus:border-2 focus:border-blue-500 duration-300"
-            />
-          </label>
+    <div className="flex-1 flex items-center justify-center py-20 font-light">
+      <div className="flex flex-col gap-6 items-center w-full max-w-140">
+        <p className="text-2xl font-light">Find Smarter Matches With Oreonis</p>
+        <p>Sign up to get tailored job recommendations</p>
+        <form
+          onSubmit={handleSubmit}
+          className="w-full grid grid-cols-2 gap-5 bg-white/15 backdrop-blur-xs p-10 rounded-lg [&>*:nth-child(n+3)]:col-span-2"
+        >
+          <input
+            onChange={onChange}
+            type="text"
+            name="firstName"
+            id="firstName"
+            placeholder="First Name"
+            className="outline-none border border-gray-300 text-black rounded-lg p-4 duration-300 bg-white"
+          />
+          <input
+            onChange={onChange}
+            type="text"
+            name="lastName"
+            id="lastName"
+            placeholder="Last Name"
+            className="outline-none border border-gray-300 text-black rounded-lg p-4 duration-300 bg-white"
+          />
+          <input
+            onChange={onChange}
+            type="email"
+            name="email"
+            id="email"
+            placeholder="Email Address"
+            className="outline-none border border-gray-300 text-black rounded-lg p-4 duration-300 bg-white"
+          />
+          <input
+            onChange={onChange}
+            type="password"
+            name="password"
+            id="password"
+            placeholder="Password"
+            className="outline-none border border-gray-300 text-black rounded-lg p-4 duration-300 bg-white"
+          />
           <button
             type="submit"
-            className="col-span-2 bg-blue-500 w-full p-3 rounded-lg text-white inline-flex gap-5 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50"
+            className="col-span-2 bg-brand-primary w-full p-4 rounded-lg text-white inline-flex gap-5 items-center justify-center disabled:cursor-not-allowed disabled:opacity-50"
             disabled={loading}
           >
             <div
               className="size-4 border border-transparent border-l-white border-t-white rounded-full animate-spin"
               style={{ display: loading ? "block" : "none" }}
             ></div>
-            <span>{loading ? "Processing" : "Sign up"}</span>
+            <span>{loading ? "Processing" : "Create Account"}</span>
           </button>
+          <p className="text-center text-black">
+            Got an account already?{" "}
+            <Link to="/auth/login" className="text-brand-primary font-semibold">
+              Sign In
+            </Link>
+          </p>
+          <p className="text-center text-black">Or continue with</p>
+          <section className="inline-flex items-center justify-between gap-4 *:border *:border-blue-500 *:p-5 *:rounded-lg *:w-1/5 *:bg-white/25 *:backdrop-blur-md *:flex">
+            <button
+              onClick={handleToast}
+              className="items-center justify-center"
+            >
+              <img src="/brands/google.webp" width={20} height={20} />
+            </button>
+            <button
+              onClick={handleToast}
+              className="items-center justify-center"
+            >
+              <img src="/brands/meta.webp" width={20} height={20} />
+            </button>
+            <button
+              onClick={handleToast}
+              className="items-center justify-center"
+            >
+              <img src="/brands/linkedin.webp" width={20} height={20} />
+            </button>
+            <button
+              onClick={handleToast}
+              className="items-center justify-center"
+            >
+              <img src="/brands/twitter.webp" width={20} height={20} />
+            </button>
+          </section>
+          <p className="text-black text-center">
+            By continuing, you acknowledge Oreonis' Privacy Policy
+          </p>
         </form>
-        <hr className="text-gray-300 w-full" />
-        <p>Or continue with social accounts</p>
-        <section className="inline-flex items-center gap-4 *:border *:border-blue-500 *:p-3 *:rounded-lg *:text-blue-500">
-          <button onClick={handleToast} className="items-center justify-center">
-            <FaMeta />
-          </button>
-          <button onClick={handleToast} className="items-center justify-center">
-            <FaFacebookF />
-          </button>
-          <button onClick={handleToast} className="items-center justify-center">
-            <FaLinkedinIn />
-          </button>
-          <button onClick={handleToast} className="items-center justify-center">
-            <FaXTwitter />
-          </button>
-        </section>
       </div>
       <ToastContainer />
     </div>

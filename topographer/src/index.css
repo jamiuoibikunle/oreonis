@@ -1,12 +1,14 @@
 @import "tailwindcss";
 
 @theme {
+    --color-brand-primary: #995bd1;
+
     --font-poppins: "Poppins", sans-serif;
 }
 
 @layer base {
     body {
-        @apply font-poppins bg-blue-50;
+        @apply font-poppins bg-brand-primary/2;
     }
 
     p,

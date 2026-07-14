@@ -13,9 +13,9 @@ export const Profile = () => {
     <div className="flex flex-col min-h-screen bg-white">
       <Header />
       <div className="flex-1 flex flex-row">
-        <section className="flex flex-col border-r border-blue-100 w-full max-w-60">
+        <section className="flex flex-col border-r border-brand-primary/15 w-full max-w-60">
           <div className="inline-flex items-center gap-4 p-4">
-            <div className="size-8 bg-blue-100 rounded-full flex items-center justify-center">
+            <div className="size-8 bg-brand-primary/15 rounded-full flex items-center justify-center">
               <BsFillPersonFill size={20} />
             </div>
             <aside>
@@ -24,7 +24,7 @@ export const Profile = () => {
               </p>
             </aside>
           </div>
-          <hr className="text-blue-100" />
+          <hr className="text-brand-primary/15" />
           <div className="flex flex-col gap-5 p-4">
             <p>MENU</p>
             <Link to="/profile" className="inline-flex gap-4 items-center">

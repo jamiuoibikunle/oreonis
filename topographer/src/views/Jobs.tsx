@@ -99,7 +99,7 @@ export const Jobs = () => {
         >
           <div className="p-6 flex items-center justify-between border-b border-gray-200">
             <p className="font-semibold">Filters</p>
-            <button className="text-blue-500">Reset</button>
+            <button className="text-brand-primary">Reset</button>
           </div>
           <div className="border-b border-gray-200 py-6 flex flex-col gap-5">
             <button className="w-full px-6 flex items-center justify-between">
@@ -108,7 +108,7 @@ export const Jobs = () => {
             </button>
             <div className="flex flex-col gap-5 px-6">
               <section className="inline-grid grid-cols-2 gap-5 items-center">
-                <div className="p-3 bg-blue-50 border border-gray-300 rounded-md">
+                <div className="p-3 bg-brand-primary/5 border border-brand-primary/15 rounded-md">
                   <p>Min.</p>
                   <input
                     type="text"
@@ -118,7 +118,7 @@ export const Jobs = () => {
                     className="w-full focus:border-none focus:outline-none"
                   />
                 </div>
-                <div className="p-3 bg-blue-50 border border-gray-300 rounded-md">
+                <div className="p-3 bg-brand-primary/5 border border-brand-primary/15 rounded-md">
                   <p>Max.</p>
                   <input
                     type="text"
@@ -142,7 +142,7 @@ export const Jobs = () => {
                   type="checkbox"
                   name="Full-time"
                   id="full-time"
-                  className="appearance-none w-5 aspect-square border border-gray-300 rounded-xs checked:border-blue-500 checked:bg-blue-500"
+                  className="appearance-none w-5 aspect-square border border-brand-primary/15 rounded-xs checked:border-brand-primary checked:bg-brand-primary"
                 />
                 <label htmlFor="full-time">Full-time</label>
               </div>
@@ -151,7 +151,7 @@ export const Jobs = () => {
                   type="checkbox"
                   name="Internship"
                   id="internship"
-                  className="appearance-none w-5 aspect-square border border-gray-300 rounded-xs checked:border-blue-500 checked:bg-blue-500"
+                  className="appearance-none w-5 aspect-square border border-brand-primary/15 rounded-xs checked:border-brand-primary checked:bg-brand-primary"
                 />
                 <label htmlFor="internship">Internship</label>
               </div>
@@ -160,7 +160,7 @@ export const Jobs = () => {
                   type="checkbox"
                   name="Part-time"
                   id="part-time"
-                  className="appearance-none w-5 aspect-square border border-gray-300 rounded-xs checked:border-blue-500 checked:bg-blue-500"
+                  className="appearance-none w-5 aspect-square border border-brand-primary/15 rounded-xs checked:border-brand-primary checked:bg-brand-primary"
                 />
                 <label htmlFor="part-time">Part-time</label>
               </div>
@@ -203,14 +203,14 @@ export const Jobs = () => {
 
 const CallToAction = () => {
   return (
-    <div className="p-5 col-start-3 row-start-1 bg-blue-500 text-white flex flex-col justify-around gap-4 rounded-md">
+    <div className="p-5 col-start-3 row-start-1 bg-brand-primary text-white flex flex-col justify-around gap-4 rounded-md">
       <p className="font-semibold">Never Miss The Latest Jobs</p>
       <p>
         Be the first to get latest jobs right to your inbox. We'll send you the
         latest and greatest jobs that match your criteria everyday
       </p>
       <button
-        className="bg-white text-blue-500 p-4 rounded-md"
+        className="bg-white text-brand-primary p-4 rounded-md"
         onClick={() =>
           toast("Job alert coming soon", { position: "bottom-left" })
         }
@@ -284,18 +284,17 @@ const JobCard = ({ job }: { job: Job }) => {
           </p>
         </div>
       </section>
-      <section className="relative w-full bg-gray-200 h-2 rounded-full overflow-clip">
+      <section className="relative w-full bg-brand-primary/15 h-2 rounded-full overflow-clip">
         <div
-          className="absolute inset-0 rounded-full"
+          className="absolute inset-0 rounded-full bg-brand-primary"
           style={{
             visibility: isNaN(datesPayload.delta) ? "hidden" : "visible",
-            backgroundColor: !datesPayload.closed ? "#3b82f6" : "#ef4444",
             width: `${datesPayload.delta * 100}%`,
           }}
         ></div>
       </section>
       <section className="flex items-center justify-between">
-        <p style={{ color: !datesPayload.closed ? "" : "#ef4444" }}>
+        <p style={{ color: !datesPayload.closed ? "" : "#995bd1" }}>
           {!datesPayload.closed
             ? `${datesPayload.remaining} days to go`
             : "Position closed"}
