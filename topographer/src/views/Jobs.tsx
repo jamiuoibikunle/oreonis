@@ -14,6 +14,7 @@ import { toast, ToastContainer } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import { parseDatesAsPayload } from "../utils/dates";
 import { setToken, setUser } from "../store/user";
+import type { Job } from "../types";
 
 export const Jobs = () => {
   const searchSelector = useSelector((state: RootState) => state.search);

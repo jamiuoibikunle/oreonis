@@ -7,6 +7,7 @@ import ReactHtmlParser from "react-html-parser";
 import axios from "axios";
 import { endpoints } from "../endpoints";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import type { Job as JobType } from "../types";
 
 export const Job = () => {
   const navigate = useNavigate();
@@ -14,12 +15,12 @@ export const Job = () => {
   const params = useParams();
   const [searchParams] = useSearchParams();
 
-  const [job, setJob] = useState<Job>();
-  const [similarJobs, setSimilarJobs] = useState<Job[]>([]);
+  const [job, setJob] = useState<JobType>();
+  const [similarJobs, setSimilarJobs] = useState<JobType[]>([]);
 
   useEffect(() => {
     const fetchJob = async () => {
-      const { data }: { data: { data: Job } } = await axios.get(
+      const { data }: { data: { data: JobType } } = await axios.get(
         endpoints.base + "/api/jobs/" + params.id,
       );
 
@@ -43,7 +44,7 @@ export const Job = () => {
         },
       });
 
-      setSimilarJobs(data.data.filter(({ id }: Job) => id != params.id));
+      setSimilarJobs(data.data.filter(({ id }: JobType) => id != params.id));
     };
 
     fetchSimilarJobs();

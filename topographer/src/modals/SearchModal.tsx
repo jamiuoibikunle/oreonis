@@ -4,6 +4,7 @@ import { CiSearch } from "react-icons/ci";
 import ReactHtmlParser from "react-html-parser";
 import { endpoints } from "../endpoints";
 import { useSearchParams } from "react-router-dom";
+import type { Job } from "../types";
 // import { useDispatch, useSelector } from "react-redux";
 // import type { RootState } from "../store";
 
