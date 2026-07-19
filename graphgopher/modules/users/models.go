@@ -20,12 +20,12 @@ type UpdateAccountDTO struct {
 }
 
 type AddRoleDTO struct {
-	Title            string    `json:"title" validate:"required"`
-	Company          string    `json:"company" validate:"required"`
-	Responsibilities string    `json:"responsibilities"`
-	StartedAt        time.Time `json:"started_at" validate:"required"`
-	EndedAt          time.Time `json:"ended_at"`
-	Status           string    `json:"status"`
+	Title            string     `json:"title" validate:"required"`
+	Company          string     `json:"company" validate:"required"`
+	Responsibilities string     `json:"responsibilities,omitempty"`
+	StartedAt        *time.Time `json:"started_at" validate:"required"`
+	EndedAt          *time.Time `json:"ended_at,omitempty"`
+	Status           string     `json:"status,omitempty"`
 }
 
 type UpdateRoleDTO struct {
@@ -46,11 +46,19 @@ type GetAccountResponse struct {
 }
 
 type GetRoleResponse struct {
-	ID               int       `json:"id"`
-	Title            string    `json:"title"`
-	Company          string    `json:"company"`
-	Responsibilities string    `json:"responsibilities"`
-	StartedAt        time.Time `json:"started_at"`
-	EndedAt          time.Time `json:"ended_at"`
-	Status           string    `json:"status"`
+	ID               int        `json:"id"`
+	Title            string     `json:"title"`
+	Company          string     `json:"company"`
+	Responsibilities string     `json:"responsibilities"`
+	StartedAt        time.Time  `json:"started_at"`
+	EndedAt          *time.Time `json:"ended_at"`
+	Status           string     `json:"status"`
+}
+
+type EmbeddingResponse struct {
+	Model  string `json:"model"`
+	Object string `json:"object"`
+	Data   []struct {
+		Embedding []float64 `json:"embedding"`
+	} `json:"data"`
 }

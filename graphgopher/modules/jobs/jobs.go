@@ -1,12 +1,16 @@
 package jobs
 
 import (
+	"context"
 	"crawler/graphgopher/database"
 	"crawler/graphgopher/utils"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"strings"
 
+	chroma "github.com/amikos-tech/chroma-go/pkg/api/v2"
+	"github.com/amikos-tech/chroma-go/pkg/embeddings/ort"
 	"github.com/gofiber/fiber/v3"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -45,7 +49,7 @@ func getUserInterests(c fiber.Ctx, pool *pgxpool.Pool) ([]string, error) {
 	}
 	defer rows.Close()
 
-	interests := make([]string, 0)
+	roles := make([]string, 0)
 
 	for rows.Next() {
 		var title string
@@ -53,7 +57,12 @@ func getUserInterests(c fiber.Ctx, pool *pgxpool.Pool) ([]string, error) {
 			continue
 		}
 
-		interests = append(interests, fmt.Sprintf("(%s)", title))
+		roles = append(roles, fmt.Sprintf("(%s)", title))
+	}
+
+	interests, err := getSimilarJobTitles(roles)
+	if err != nil {
+		return nil, err
 	}
 
 	return interests, rows.Err()
@@ -67,8 +76,20 @@ func buildJobsQuery(interests []string, params SearchParams) (string, []any) {
 		return jobsQueryWithoutMatch, []any{limit, offset}
 	}
 
+	duplicates := make(map[string]int)
+	quoted := make([]string, 0)
+
+	for _, interest := range interests {
+		if _, ok := duplicates[interest]; ok {
+			continue
+		}
+
+		quoted = append(quoted, fmt.Sprintf(`"%s"`, interest))
+		duplicates[interest] = 0
+	}
+
 	return jobsQueryWithMatch, []any{
-		strings.Join(interests, " OR "), limit, offset,
+		strings.Join(quoted, " OR "), limit, offset,
 	}
 }
 
@@ -110,4 +131,44 @@ func getJobs(c fiber.Ctx, db *database.Database, pool *pgxpool.Pool) error {
 	}
 
 	return c.JSON(fiber.Map{"status": true, "message": "Successfully fetched jobs", "data": jobs})
+}
+
+func getSimilarJobTitles(input []string) ([]string, error) {
+	client, err := chroma.NewPersistentClient(chroma.WithPersistentPath("../database/chroma"))
+	if err != nil {
+		slog.Error("Failed to create client", "error", err.Error())
+		return nil, err
+	}
+
+	ef, closeEf, err := ort.NewDefaultEmbeddingFunction()
+	if err != nil {
+		slog.Error("Failed to create embedding function", "error", err.Error())
+		return nil, err
+	}
+	defer closeEf()
+
+	collection, err := client.GetCollection(context.TODO(), "jobs", chroma.WithEmbeddingFunctionGet(ef))
+	if err != nil {
+		slog.Error("Failed to get collection", "error", err.Error())
+		return nil, err
+	}
+
+	qr, err := collection.Query(context.TODO(), chroma.WithQueryTexts(input...), chroma.WithNResults(10))
+	if err != nil {
+		slog.Error("Failed to query collection", "error", err.Error())
+		return nil, err
+	}
+
+	groups := qr.GetIDGroups()
+	var results []string
+
+	for _, group := range groups {
+		for _, i := range group {
+			regex := regexp.MustCompile(`\(.*?\)|&`)
+			extracted := regex.ReplaceAllString(string(i), "")
+			results = append(results, extracted)
+		}
+	}
+
+	return results, nil
 }
