@@ -8,6 +8,8 @@ import (
 	"time"
 
 	chroma "github.com/amikos-tech/chroma-go/pkg/api/v2"
+	"github.com/amikos-tech/chroma-go/pkg/embeddings"
+	"github.com/amikos-tech/chroma-go/pkg/embeddings/ort"
 )
 
 func upsertChroma(db *database.Database, collection chroma.Collection) {
@@ -92,8 +94,26 @@ func pruneChroma(db *database.Database, collection chroma.Collection) {
 	slog.Info("Successfully pruned chroma")
 }
 
-func Run(db *database.Database, collection chroma.Collection) {
+func Run(db *database.Database) {
 	slog.Info("Starting worker", "worker", "embedding")
+
+	client, err := chroma.NewPersistentClient(chroma.WithPersistentPath("../database/chroma"))
+	if err != nil {
+		slog.Error("Failed to create client", "error", err.Error())
+	}
+
+	ef, closeEf, err := ort.NewDefaultEmbeddingFunction()
+	if err != nil {
+		slog.Error("Failed to create embedding function", "error", err.Error())
+		return
+	}
+	defer closeEf()
+
+	collection, err := client.GetOrCreateCollection(context.TODO(), "jobs", chroma.WithHNSWSpaceCreate(embeddings.COSINE), chroma.WithEmbeddingFunctionCreate(ef))
+	if err != nil {
+		slog.Error("Failed to create collection", "error", err.Error())
+		return
+	}
 
 	for {
 		next := time.Now().Add(time.Duration(30) * time.Minute).Truncate(30 * time.Minute)
