@@ -21,6 +21,9 @@ func SetupRoutes(app *fiber.App, db *database.Database, pool *pgxpool.Pool) {
 	vapi.Use(middlewares.OptionalAuth()).Get("/", func(c fiber.Ctx) error {
 		return getJobs(c, db, pool)
 	})
+	vapi.Use(middlewares.OptionalAuth()).Get("/feed", func(c fiber.Ctx) error {
+		return getFeed(c, db, pool)
+	})
 	vapi.Get("/:id", func(c fiber.Ctx) error {
 		return getJob(c, db)
 	})

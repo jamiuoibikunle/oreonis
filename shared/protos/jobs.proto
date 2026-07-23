@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package jobs;
 
+option go_package = "graphgopher/protos";
+
 service JobService {
     rpc SearchJobs (SearchJobsRequest) returns (JobsResponse);
 }
