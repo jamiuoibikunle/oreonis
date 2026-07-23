@@ -96,7 +96,7 @@ func Run(db *database.Database, collection chroma.Collection) {
 	slog.Info("Starting worker", "worker", "embedding")
 
 	for {
-		next := time.Now().Add(time.Duration(24) * time.Hour).Truncate(24 * time.Hour)
+		next := time.Now().Add(time.Duration(30) * time.Minute).Truncate(30 * time.Minute)
 
 		go func() {
 			slog.Info("Running worker", "worker", "embedding", "next", next)
