@@ -1,19 +1,25 @@
+import os
 import sqlite3
 from concurrent import futures
 
 import chromadb
 import grpc
+from dotenv import load_dotenv
 from grpc_reflection.v1alpha import reflection
 
 from model.jobs import Job
 from protos import jobs_pb2, jobs_pb2_grpc
+
+load_dotenv()
 
 
 class JobService(jobs_pb2_grpc.JobServiceServicer):
     def find_by_cosine_similarity(
         self, search: str, size: int = 500
     ) -> dict[str, float]:
-        client = chromadb.PersistentClient("../database/chroma")
+        client = chromadb.PersistentClient(
+            os.getenv("CHROMA_URL", "../database/chroma")
+        )
         collection = client.get_collection(name="jobs")
 
         col = collection.query(
@@ -54,7 +60,7 @@ class JobService(jobs_pb2_grpc.JobServiceServicer):
         return scores
 
     def SearchJobs(self, request, context):
-        conn = sqlite3.connect("../database/crawler.db")
+        conn = sqlite3.connect(os.getenv("SQLITE_URL", "../database/crawler.db"))
 
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
