@@ -3,9 +3,12 @@ package jobs
 import (
 	"context"
 	"crawler/graphgopher/database"
+	"crawler/graphgopher/protos"
 	"crawler/graphgopher/utils"
 	"fmt"
 	"log/slog"
+	"net/http"
+	"os"
 	"regexp"
 	"strings"
 
@@ -13,6 +16,8 @@ import (
 	"github.com/amikos-tech/chroma-go/pkg/embeddings/ort"
 	"github.com/gofiber/fiber/v3"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 func getJob(c fiber.Ctx, db *database.Database) error {
@@ -57,15 +62,10 @@ func getUserInterests(c fiber.Ctx, pool *pgxpool.Pool) ([]string, error) {
 			continue
 		}
 
-		roles = append(roles, fmt.Sprintf("(%s)", title))
+		roles = append(roles, fmt.Sprintf("%s", title))
 	}
 
-	interests, err := getSimilarJobTitles(roles)
-	if err != nil {
-		return nil, err
-	}
-
-	return interests, rows.Err()
+	return roles, nil
 }
 
 func buildJobsQuery(interests []string, params SearchParams) (string, []any) {
@@ -96,7 +96,7 @@ func buildJobsQuery(interests []string, params SearchParams) (string, []any) {
 func getJobs(c fiber.Ctx, db *database.Database, pool *pgxpool.Pool) error {
 	var params SearchParams
 	if err := c.Bind().Query(&params); err != nil {
-		slog.Error("Failed to unmarshal query params", "error", err.Error())
+		slog.Error("Failed to bind query params", "error", err.Error())
 		return c.JSON(fiber.Map{"status": false, "message": "Invalid query params", "error": err.Error()})
 	}
 
@@ -133,6 +133,39 @@ func getJobs(c fiber.Ctx, db *database.Database, pool *pgxpool.Pool) error {
 	return c.JSON(fiber.Map{"status": true, "message": "Successfully fetched jobs", "data": jobs})
 }
 
+func getFeed(c fiber.Ctx, db *database.Database, pool *pgxpool.Pool, collection chroma.Collection) error {
+	var params FeedParams
+	if err := c.Bind().Query(&params); err != nil {
+		slog.Error("Failed to bind query params", "error", err.Error())
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Invalid query params", "error": err.Error()})
+	}
+
+	mapminerGrpcUrl := os.Getenv("MAPMINER_GRPC_URL")
+	if mapminerGrpcUrl == "" {
+		mapminerGrpcUrl = "localhost:50051"
+	}
+
+	conn, err := grpc.NewClient(mapminerGrpcUrl, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		slog.Error("Failed to get gRPC", "error", err.Error())
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to get gRPC", "error": err.Error()})
+	}
+
+	client := protos.NewJobServiceClient(conn)
+
+	res, err := client.SearchJobs(c.Context(), &protos.SearchJobsRequest{
+		Page:   int64(params.Page),
+		Size:   int64(params.Limit),
+		Search: &params.Search,
+	})
+	if err != nil {
+		slog.Error("Failed to perform search", "error", err.Error())
+		return c.Status(http.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to perform search", "error": err.Error()})
+	}
+
+	return c.JSON(fiber.Map{"status": true, "message": "Successfully fetched jobs", "data": res.Jobs})
+}
+
 func getSimilarJobTitles(input []string) ([]string, error) {
 	client, err := chroma.NewPersistentClient(chroma.WithPersistentPath("../database/chroma"))
 	if err != nil {
@@ -153,7 +186,7 @@ func getSimilarJobTitles(input []string) ([]string, error) {
 		return nil, err
 	}
 
-	qr, err := collection.Query(context.TODO(), chroma.WithQueryTexts(input...), chroma.WithNResults(10))
+	qr, err := collection.Query(context.TODO(), chroma.WithQueryTexts(input...), chroma.WithNResults(5))
 	if err != nil {
 		slog.Error("Failed to query collection", "error", err.Error())
 		return nil, err
