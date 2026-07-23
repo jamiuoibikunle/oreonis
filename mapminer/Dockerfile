@@ -10,6 +10,8 @@ RUN uv sync --frozen --no-dev --no-cache
 
 FROM python:3.11.8-slim
 
+WORKDIR /usr/src/app
+
 COPY --from=builder /usr/src/app/.venv .venv
 COPY . .
 
