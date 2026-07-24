@@ -1,3 +1,4 @@
+import logging
 import os
 import sqlite3
 from concurrent import futures
@@ -9,6 +10,12 @@ from grpc_reflection.v1alpha import reflection
 
 from model.jobs import Job
 from protos import jobs_pb2, jobs_pb2_grpc
+
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+)
+
+logger = logging.getLogger(__name__)
 
 load_dotenv()
 
@@ -61,71 +68,79 @@ class JobService(jobs_pb2_grpc.JobServiceServicer):
 
     def SearchJobs(self, request, context):
         conn = sqlite3.connect(os.getenv("SQLITE_URL", "../database/crawler.db"))
+        try:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
 
-        conn.row_factory = sqlite3.Row
-        cursor = conn.cursor()
-
-        if request.search is not None:
-            fts_scores = self.find_by_full_text_search(
-                cursor=cursor, search=request.search
-            )
-            cosine_scores = self.find_by_cosine_similarity(search=request.search)
-            combined_scores = {
-                url: (fts_scores.get(url, 0) * 0.5) + (cosine_scores.get(url, 0) * 0.3)
-                for url in fts_scores.keys() | cosine_scores.keys()
-            }
-            ranked_urls = sorted(combined_scores, key=lambda url: combined_scores[url])
-
-            offset = (request.page - 1) * request.size
-            ids = ranked_urls[offset : offset + request.size]
-
-            placeholders = ",".join("?" * len(ids))
-
-            cursor.execute(
-                f"SELECT * FROM job_postings WHERE url IN ({placeholders})", ids
-            )
-
-            result = [Job.model_validate(dict(row)) for row in cursor.fetchall()]
-
-        else:
-            cursor.execute(
-                """
-                    SELECT
-                        *
-                    FROM
-                        job_postings jp
-                    WHERE
-                        valid_through >= CURRENT_TIMESTAMP
-                    ORDER BY date_posted DESC
-                """
-            )
-
-            result = [Job.model_validate(dict(row)) for row in cursor.fetchall()]
-
-        return jobs_pb2.SearchJobsResponse(
-            jobs=[
-                jobs_pb2.JobResponse(
-                    id=job.id,
-                    url=job.url,
-                    title=job.title,
-                    description=job.description,
-                    company=job.company,
-                    city=job.city,
-                    region=job.region,
-                    country=job.country,
-                    job_location_type=job.job_location_type,
-                    skills=job.skills,
-                    qualifications=job.qualifications,
-                    responsibilities=job.responsibilities,
-                    employment_type=job.employment_type,
-                    date_posted=job.date_posted.isoformat(),
-                    valid_through=job.valid_through.isoformat(),
-                    created_at=job.created_at.isoformat(),
-                    updated_at=job.updated_at.isoformat(),
+            if request.search.strip():
+                fts_scores = self.find_by_full_text_search(
+                    cursor=cursor, search=request.search
                 )
-                for job in result
-            ]
-        )
+                cosine_scores = self.find_by_cosine_similarity(search=request.search)
+                combined_scores = {
+                    url: (fts_scores.get(url, 0) * 0.5)
+                    + (cosine_scores.get(url, 0) * 0.3)
+                    for url in fts_scores.keys() | cosine_scores.keys()
+                }
+                ranked_urls = sorted(
+                    combined_scores, key=lambda url: combined_scores[url]
+                )
+
+                offset = (request.page - 1) * request.size
+                ids = ranked_urls[offset : offset + request.size]
+
+                placeholders = ",".join("?" * len(ids))
+
+                cursor.execute(
+                    f"SELECT * FROM job_postings WHERE url IN ({placeholders})", ids
+                )
+
+                result = [Job.model_validate(dict(row)) for row in cursor.fetchall()]
+
+            else:
+                cursor.execute(
+                    """
+                        SELECT
+                            *
+                        FROM
+                            job_postings jp
+                        WHERE
+                            valid_through >= CURRENT_TIMESTAMP
+                        ORDER BY date_posted DESC
+                    """
+                )
+
+                result = [Job.model_validate(dict(row)) for row in cursor.fetchall()]
+
+            return jobs_pb2.SearchJobsResponse(
+                jobs=[
+                    jobs_pb2.JobResponse(
+                        id=job.id,
+                        url=job.url,
+                        title=job.title,
+                        description=job.description,
+                        company=job.company,
+                        city=job.city,
+                        region=job.region,
+                        country=job.country,
+                        job_location_type=job.job_location_type,
+                        skills=job.skills,
+                        qualifications=job.qualifications,
+                        responsibilities=job.responsibilities,
+                        employment_type=job.employment_type,
+                        date_posted=job.date_posted.isoformat(),
+                        valid_through=job.valid_through.isoformat(),
+                        created_at=job.created_at.isoformat(),
+                        updated_at=job.updated_at.isoformat(),
+                    )
+                    for job in result
+                ]
+            )
+        except Exception:
+            logger.exception("Failed to process feed")
+            return jobs_pb2.SearchJobsResponse(jobs=[jobs_pb2.JobResponse()])
+        finally:
+            conn.close()
 
 
 def serve():

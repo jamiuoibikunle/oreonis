@@ -1,20 +1,20 @@
 import { BsBookmark, BsChevronDown } from "react-icons/bs";
-import { Header } from "../components/Header";
+import { Header } from "@/components/Header";
 import { GoLocation } from "react-icons/go";
 import { MdWorkOutline } from "react-icons/md";
 import { CiMoneyCheck1 } from "react-icons/ci";
 import { PiStackSimpleFill } from "react-icons/pi";
 import { useEffect, useState } from "react";
-import { endpoints } from "../endpoints";
+import { endpoints } from "@/endpoints";
 import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
-import type { RootState } from "../store";
-import { handlePageChange } from "../store/search";
+import type { RootState } from "@/store";
+import { handlePageChange } from "@/store/search";
 import { toast, ToastContainer } from "react-toastify";
 import { useNavigate } from "react-router-dom";
-import { parseDatesAsPayload } from "../utils/dates";
-import { setToken, setUser } from "../store/user";
-import type { Job } from "../types";
+import { parseDatesAsPayload } from "@/utils/dates";
+import { setToken, setUser } from "@/store/user";
+import type { Job } from "@/types";
 
 export const Jobs = () => {
   const searchSelector = useSelector((state: RootState) => state.search);
@@ -65,7 +65,7 @@ export const Jobs = () => {
 
       const token = localStorage.getItem("token");
 
-      const { data } = await axios.get(endpoints.base + "/api/jobs", {
+      const { data } = await axios.get(endpoints.base + "/api/v1/jobs/feed", {
         params: {
           page: searchSelector.page,
           limit: searchSelector.limit,

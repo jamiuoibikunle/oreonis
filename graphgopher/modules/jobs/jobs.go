@@ -134,7 +134,7 @@ func getJobs(c fiber.Ctx, db *database.Database, pool *pgxpool.Pool) error {
 }
 
 func getFeed(c fiber.Ctx, db *database.Database, pool *pgxpool.Pool) error {
-	var params FeedParams
+	var params SearchParams
 	if err := c.Bind().Query(&params); err != nil {
 		slog.Error("Failed to bind query params", "error", err.Error())
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Invalid query params", "error": err.Error()})
