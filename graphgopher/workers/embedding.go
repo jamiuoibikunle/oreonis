@@ -5,12 +5,13 @@ import (
 	"crawler/graphgopher/database"
 	"fmt"
 	"log/slog"
+	"os"
 	"slices"
 	"time"
 
 	chroma "github.com/amikos-tech/chroma-go/pkg/api/v2"
 	"github.com/amikos-tech/chroma-go/pkg/embeddings"
-	"github.com/amikos-tech/chroma-go/pkg/embeddings/ort"
+	"github.com/amikos-tech/chroma-go/pkg/embeddings/openai"
 )
 
 func upsertChroma(db *database.Database, collection chroma.Collection) {
@@ -36,7 +37,9 @@ func upsertChroma(db *database.Database, collection chroma.Collection) {
 			continue
 		}
 
-		docs[chroma.DocumentID(url)] = fmt.Sprintf("%s - %s", title, description)
+		document := fmt.Sprintf("%s - %s", title, description)
+
+		docs[chroma.DocumentID(url)] = document[0:min(len(document), 100)]
 	}
 
 	var ids []chroma.DocumentID
@@ -120,12 +123,16 @@ func Run(db *database.Database) {
 		slog.Error("Failed to create client", "error", err.Error())
 	}
 
-	ef, closeEf, err := ort.NewDefaultEmbeddingFunction()
+	embeddingURL := os.Getenv("EMBEDDING_URL")
+	if embeddingURL == "" {
+		embeddingURL = "http://embedding:8081"
+	}
+
+	ef, err := openai.NewOpenAIEmbeddingFunction("dummy", openai.WithBaseURL(embeddingURL+"/v1"), openai.WithInsecure())
 	if err != nil {
 		slog.Error("Failed to create embedding function", "error", err.Error())
 		return
 	}
-	defer closeEf()
 
 	collection, err := client.GetOrCreateCollection(context.TODO(), "jobs", chroma.WithHNSWSpaceCreate(embeddings.COSINE), chroma.WithEmbeddingFunctionCreate(ef))
 	if err != nil {
