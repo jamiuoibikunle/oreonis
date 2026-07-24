@@ -1,19 +1,19 @@
 import { Route, Routes } from "react-router-dom";
-import { Jobs } from "./views/Jobs";
-import { Auth } from "./views/auth/Auth";
-import { Job } from "./views/Job";
-import { Login } from "./views/auth/Login";
-import { Signup } from "./views/auth/Signup";
 import { ToastContainer } from "react-toastify";
-import { Profile } from "./views/profile/Profile";
-import { Account } from "./views/profile/tabs/Account";
-import { Roles } from "./views/profile/tabs/Roles";
-import { Settings } from "./views/profile/tabs/Settings";
 import { useEffect } from "react";
-import { setToken, setUser } from "./store/user";
 import { useDispatch } from "react-redux";
 import axios from "axios";
-import { endpoints } from "./endpoints";
+import { Jobs } from "@/views/jobs/Jobs";
+import { Auth } from "@/views/auth/Auth";
+import { Job } from "@/views/jobs/Job";
+import { Login } from "@/views/auth/Login";
+import { Signup } from "@/views/auth/Signup";
+import { Profile } from "@/views/profile/Profile";
+import { Account } from "@/views/profile/tabs/Account";
+import { Roles } from "@/views/profile/tabs/Roles";
+import { Settings } from "@/views/profile/tabs/Settings";
+import { endpoints } from "@/endpoints";
+import { setToken, setUser } from "@/store/user";
 
 const App = () => {
   const dispatch = useDispatch();
