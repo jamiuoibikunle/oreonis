@@ -14,7 +14,11 @@ COPY . .
 
 RUN go build -o graphgopher .
 
-FROM alpine:3.23 AS runtime
+FROM debian:bookworm-slim AS runtime
+
+RUN apt-get update && \
+    apt-get install -y ca-certificates libstdc++6 && \
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /usr/src/app
 
