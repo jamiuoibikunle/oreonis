@@ -1,8 +1,4 @@
-FROM golang:1.26-alpine AS build
-
-ENV CGO_ENABLED=0 \
-    GOOS=linux \
-    GOARCH=amd64
+FROM golang:1.26-bookworm AS build
 
 WORKDIR /usr/src/app
 
