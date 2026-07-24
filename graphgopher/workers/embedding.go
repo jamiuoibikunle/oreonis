@@ -5,6 +5,7 @@ import (
 	"crawler/graphgopher/database"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	chroma "github.com/amikos-tech/chroma-go/pkg/api/v2"
@@ -85,6 +86,9 @@ func pruneChroma(db *database.Database, collection chroma.Collection) {
 			ids = append(ids, chroma.DocumentID(id))
 		}
 	}
+
+	slices.Sort(ids)
+	ids = slices.Compact(ids)
 
 	if err := collection.Delete(context.TODO(), chroma.WithIDs(ids...)); err != nil {
 		slog.Error("Failed to prune chroma", "error", err.Error())
