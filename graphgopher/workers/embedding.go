@@ -38,7 +38,6 @@ func upsertChroma(db *database.Database, collection chroma.Collection) {
 		}
 
 		document := fmt.Sprintf("%s - %s", title, description)
-
 		docs[chroma.DocumentID(url)] = document[0:min(len(document), 100)]
 	}
 
@@ -118,7 +117,12 @@ func pruneChroma(db *database.Database, collection chroma.Collection) {
 func Run(db *database.Database) {
 	slog.Info("Starting worker", "worker", "embedding")
 
-	client, err := chroma.NewPersistentClient(chroma.WithPersistentPath("../database/chroma"))
+	chromaUrl := os.Getenv("CHROMA_DATABASE_URL")
+	if chromaUrl == "" {
+		chromaUrl = "/database/chroma"
+	}
+
+	client, err := chroma.NewPersistentClient(chroma.WithPersistentPath(chromaUrl))
 	if err != nil {
 		slog.Error("Failed to create client", "error", err.Error())
 	}
@@ -141,7 +145,7 @@ func Run(db *database.Database) {
 	}
 
 	for {
-		next := time.Now().Add(time.Duration(30) * time.Minute).Truncate(30 * time.Minute)
+		next := time.Now().Add(time.Duration(1) * time.Hour).Truncate(1 * time.Hour)
 
 		go func() {
 			slog.Info("Running worker", "worker", "embedding", "next", next)
