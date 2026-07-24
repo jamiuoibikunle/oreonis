@@ -69,30 +69,44 @@ func upsertChroma(db *database.Database, collection chroma.Collection) {
 func pruneChroma(db *database.Database, collection chroma.Collection) {
 	query := "SELECT url FROM job_postings WHERE valid_through < CURRENT_TIMESTAMP"
 
-	ids := make([]chroma.DocumentID, 0)
-
-	if rows, err := db.Get().Query(query); err != nil {
+	rows, err := db.Get().Query(query)
+	if err != nil {
 		slog.Error("Failed to get ids", "error", err.Error())
 		return
-	} else {
-		for rows.Next() {
-			var id string
+	}
+	defer rows.Close()
 
-			if err := rows.Scan(&id); err != nil {
-				slog.Error("Failed to scan row", "error", err.Error())
-				continue
-			}
+	ids := make([]chroma.DocumentID, 0)
 
-			ids = append(ids, chroma.DocumentID(id))
+	for rows.Next() {
+		var id string
+
+		if err := rows.Scan(&id); err != nil {
+			slog.Error("Failed to scan row", "error", err.Error())
+			continue
 		}
+
+		ids = append(ids, chroma.DocumentID(id))
 	}
 
 	slices.Sort(ids)
 	ids = slices.Compact(ids)
 
-	if err := collection.Delete(context.TODO(), chroma.WithIDs(ids...)); err != nil {
-		slog.Error("Failed to prune chroma", "error", err.Error())
+	if len(ids) == 0 {
 		return
+	}
+
+	limit := 500
+	for i := 0; i < len(ids); i += limit {
+		end := i + limit
+		if end >= len(ids) {
+			end = len(ids)
+		}
+
+		if err := collection.Delete(context.TODO(), chroma.WithIDs(ids[i:end]...)); err != nil {
+			slog.Error("Failed to prune chroma", "error", err.Error())
+			continue
+		}
 	}
 
 	slog.Info("Successfully pruned chroma")
