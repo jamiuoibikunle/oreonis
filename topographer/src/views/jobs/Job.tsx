@@ -1,13 +1,13 @@
 import { BsBookmark, BsShare, BsX } from "react-icons/bs";
-import { Header } from "../components/Header";
+import { Header } from "@/components/Header";
 import { useEffect, useState } from "react";
 import { PiStackSimpleFill } from "react-icons/pi";
 import { GoLocation } from "react-icons/go";
 import ReactHtmlParser from "react-html-parser";
 import axios from "axios";
-import { endpoints } from "../endpoints";
+import { endpoints } from "@/endpoints";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import type { Job as JobType } from "../types";
+import type { Job as JobType } from "@/types";
 
 export const Job = () => {
   const navigate = useNavigate();
