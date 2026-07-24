@@ -10,7 +10,7 @@ COPY . .
 
 RUN go build -o graphgopher .
 
-FROM debian:bookworm-slim AS runtime
+FROM ubuntu:24.04 AS runtime
 
 RUN apt-get update && \
     apt-get install -y ca-certificates libstdc++6 && \
