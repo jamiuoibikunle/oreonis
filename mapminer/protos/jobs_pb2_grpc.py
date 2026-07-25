@@ -39,12 +39,23 @@ class JobServiceStub:
                 request_serializer=jobs__pb2.SearchJobsRequest.SerializeToString,
                 response_deserializer=jobs__pb2.JobsResponse.FromString,
                 _registered_method=True)
+        self.GetJobs = channel.unary_unary(
+                '/jobs.JobService/GetJobs',
+                request_serializer=jobs__pb2.GetJobsRequest.SerializeToString,
+                response_deserializer=jobs__pb2.GetJobsResponse.FromString,
+                _registered_method=True)
 
 
 class JobServiceServicer:
     """Missing associated documentation comment in .proto file."""
 
     def SearchJobs(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetJobs(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -57,6 +68,11 @@ def add_JobServiceServicer_to_server(servicer, server):
                     servicer.SearchJobs,
                     request_deserializer=jobs__pb2.SearchJobsRequest.FromString,
                     response_serializer=jobs__pb2.JobsResponse.SerializeToString,
+            ),
+            'GetJobs': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetJobs,
+                    request_deserializer=jobs__pb2.GetJobsRequest.FromString,
+                    response_serializer=jobs__pb2.GetJobsResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -86,6 +102,33 @@ class JobService:
             '/jobs.JobService/SearchJobs',
             jobs__pb2.SearchJobsRequest.SerializeToString,
             jobs__pb2.JobsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetJobs(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/jobs.JobService/GetJobs',
+            jobs__pb2.GetJobsRequest.SerializeToString,
+            jobs__pb2.GetJobsResponse.FromString,
             options,
             channel_credentials,
             insecure,

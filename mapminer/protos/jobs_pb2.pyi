@@ -16,6 +16,22 @@ class SearchJobsRequest(_message.Message):
     search: str
     def __init__(self, page: _Optional[int] = ..., size: _Optional[int] = ..., search: _Optional[str] = ...) -> None: ...
 
+class GetJobsRequest(_message.Message):
+    __slots__ = ("page", "size", "search")
+    PAGE_FIELD_NUMBER: _ClassVar[int]
+    SIZE_FIELD_NUMBER: _ClassVar[int]
+    SEARCH_FIELD_NUMBER: _ClassVar[int]
+    page: int
+    size: int
+    search: str
+    def __init__(self, page: _Optional[int] = ..., size: _Optional[int] = ..., search: _Optional[str] = ...) -> None: ...
+
+class GetJobsResponse(_message.Message):
+    __slots__ = ("jobs",)
+    JOBS_FIELD_NUMBER: _ClassVar[int]
+    jobs: _containers.RepeatedCompositeFieldContainer[JobResponse]
+    def __init__(self, jobs: _Optional[_Iterable[_Union[JobResponse, _Mapping]]] = ...) -> None: ...
+
 class JobResponse(_message.Message):
     __slots__ = ("id", "url", "title", "description", "company", "city", "region", "country", "job_location_type", "skills", "qualifications", "responsibilities", "employment_type", "date_posted", "valid_through", "created_at", "updated_at")
     ID_FIELD_NUMBER: _ClassVar[int]
