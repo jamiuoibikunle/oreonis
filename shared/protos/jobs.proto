@@ -5,39 +5,50 @@ package jobs;
 option go_package = "graphgopher/protos";
 
 service JobService {
-    rpc SearchJobs (SearchJobsRequest) returns (JobsResponse);
+  rpc SearchJobs(SearchJobsRequest) returns (JobsResponse);
+  rpc GetJobs(GetJobsRequest) returns (GetJobsResponse);
 }
 
 message SearchJobsRequest {
-    int64 page = 1;
-    int64 size = 2;
-    optional string search = 3;
+  int64 page = 1;
+  int64 size = 2;
+  optional string search = 3;
+}
+
+message GetJobsRequest {
+  int64 page = 1;
+  int64 size = 2;
+  optional string search = 3;
+}
+
+message GetJobsResponse {
+  repeated JobResponse jobs = 1;
 }
 
 message JobResponse {
-    int64 id = 1;
-    string url = 2;
-    string title = 3;
-    string description = 4;
-    string company = 5;
-    string city = 6;
-    string region = 7;
-    string country = 8;
-    string job_location_type = 9;
-    string skills = 10;
-    string qualifications = 11;
-    string responsibilities = 12;
-    string employment_type = 13;
-    string date_posted = 14;
-    string valid_through = 15;
-    string created_at = 16;
-    string updated_at = 17;
+  int64 id = 1;
+  string url = 2;
+  string title = 3;
+  string description = 4;
+  string company = 5;
+  string city = 6;
+  string region = 7;
+  string country = 8;
+  string job_location_type = 9;
+  string skills = 10;
+  string qualifications = 11;
+  string responsibilities = 12;
+  string employment_type = 13;
+  string date_posted = 14;
+  string valid_through = 15;
+  string created_at = 16;
+  string updated_at = 17;
 }
 
 message JobsResponse {
-    repeated JobResponse jobs = 1;
+  repeated JobResponse jobs = 1;
 }
 
 message SearchJobsResponse {
-    repeated JobResponse jobs = 1;
+  repeated JobResponse jobs = 1;
 }
