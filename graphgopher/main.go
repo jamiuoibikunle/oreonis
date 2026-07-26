@@ -5,7 +5,6 @@ import (
 	"crawler/graphgopher/database"
 	"crawler/graphgopher/modules/jobs"
 	"crawler/graphgopher/modules/users"
-	"crawler/graphgopher/workers"
 	"database/sql"
 	"embed"
 	"log"
@@ -106,7 +105,7 @@ func main() {
 	jobs.SetupRoutes(app, db, pool)
 	users.SetupRoutes(app, pool)
 
-	go workers.Run(db)
+	// go workers.Run(db)
 
 	log.Fatal(app.Listen(":8082"))
 }

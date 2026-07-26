@@ -81,6 +81,110 @@ func (x *SearchJobsRequest) GetSearch() string {
 	return ""
 }
 
+type GetJobsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Page          int64                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
+	Size          int64                  `protobuf:"varint,2,opt,name=size,proto3" json:"size,omitempty"`
+	Search        *string                `protobuf:"bytes,3,opt,name=search,proto3,oneof" json:"search,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetJobsRequest) Reset() {
+	*x = GetJobsRequest{}
+	mi := &file_jobs_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetJobsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetJobsRequest) ProtoMessage() {}
+
+func (x *GetJobsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_jobs_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetJobsRequest.ProtoReflect.Descriptor instead.
+func (*GetJobsRequest) Descriptor() ([]byte, []int) {
+	return file_jobs_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *GetJobsRequest) GetPage() int64 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *GetJobsRequest) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *GetJobsRequest) GetSearch() string {
+	if x != nil && x.Search != nil {
+		return *x.Search
+	}
+	return ""
+}
+
+type GetJobsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Jobs          []*JobResponse         `protobuf:"bytes,1,rep,name=jobs,proto3" json:"jobs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetJobsResponse) Reset() {
+	*x = GetJobsResponse{}
+	mi := &file_jobs_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetJobsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetJobsResponse) ProtoMessage() {}
+
+func (x *GetJobsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_jobs_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetJobsResponse.ProtoReflect.Descriptor instead.
+func (*GetJobsResponse) Descriptor() ([]byte, []int) {
+	return file_jobs_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetJobsResponse) GetJobs() []*JobResponse {
+	if x != nil {
+		return x.Jobs
+	}
+	return nil
+}
+
 type JobResponse struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	Id               int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -106,7 +210,7 @@ type JobResponse struct {
 
 func (x *JobResponse) Reset() {
 	*x = JobResponse{}
-	mi := &file_jobs_proto_msgTypes[1]
+	mi := &file_jobs_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -118,7 +222,7 @@ func (x *JobResponse) String() string {
 func (*JobResponse) ProtoMessage() {}
 
 func (x *JobResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_jobs_proto_msgTypes[1]
+	mi := &file_jobs_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -131,7 +235,7 @@ func (x *JobResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobResponse.ProtoReflect.Descriptor instead.
 func (*JobResponse) Descriptor() ([]byte, []int) {
-	return file_jobs_proto_rawDescGZIP(), []int{1}
+	return file_jobs_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *JobResponse) GetId() int64 {
@@ -262,7 +366,7 @@ type JobsResponse struct {
 
 func (x *JobsResponse) Reset() {
 	*x = JobsResponse{}
-	mi := &file_jobs_proto_msgTypes[2]
+	mi := &file_jobs_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -274,7 +378,7 @@ func (x *JobsResponse) String() string {
 func (*JobsResponse) ProtoMessage() {}
 
 func (x *JobsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_jobs_proto_msgTypes[2]
+	mi := &file_jobs_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -287,7 +391,7 @@ func (x *JobsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobsResponse.ProtoReflect.Descriptor instead.
 func (*JobsResponse) Descriptor() ([]byte, []int) {
-	return file_jobs_proto_rawDescGZIP(), []int{2}
+	return file_jobs_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *JobsResponse) GetJobs() []*JobResponse {
@@ -306,7 +410,7 @@ type SearchJobsResponse struct {
 
 func (x *SearchJobsResponse) Reset() {
 	*x = SearchJobsResponse{}
-	mi := &file_jobs_proto_msgTypes[3]
+	mi := &file_jobs_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -318,7 +422,7 @@ func (x *SearchJobsResponse) String() string {
 func (*SearchJobsResponse) ProtoMessage() {}
 
 func (x *SearchJobsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_jobs_proto_msgTypes[3]
+	mi := &file_jobs_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -331,7 +435,7 @@ func (x *SearchJobsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchJobsResponse.ProtoReflect.Descriptor instead.
 func (*SearchJobsResponse) Descriptor() ([]byte, []int) {
-	return file_jobs_proto_rawDescGZIP(), []int{3}
+	return file_jobs_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *SearchJobsResponse) GetJobs() []*JobResponse {
@@ -351,7 +455,14 @@ const file_jobs_proto_rawDesc = "" +
 	"\x04page\x18\x01 \x01(\x03R\x04page\x12\x12\n" +
 	"\x04size\x18\x02 \x01(\x03R\x04size\x12\x1b\n" +
 	"\x06search\x18\x03 \x01(\tH\x00R\x06search\x88\x01\x01B\t\n" +
-	"\a_search\"\x8c\x04\n" +
+	"\a_search\"`\n" +
+	"\x0eGetJobsRequest\x12\x12\n" +
+	"\x04page\x18\x01 \x01(\x03R\x04page\x12\x12\n" +
+	"\x04size\x18\x02 \x01(\x03R\x04size\x12\x1b\n" +
+	"\x06search\x18\x03 \x01(\tH\x00R\x06search\x88\x01\x01B\t\n" +
+	"\a_search\"8\n" +
+	"\x0fGetJobsResponse\x12%\n" +
+	"\x04jobs\x18\x01 \x03(\v2\x11.jobs.JobResponseR\x04jobs\"\x8c\x04\n" +
 	"\vJobResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x14\n" +
@@ -377,11 +488,12 @@ const file_jobs_proto_rawDesc = "" +
 	"\fJobsResponse\x12%\n" +
 	"\x04jobs\x18\x01 \x03(\v2\x11.jobs.JobResponseR\x04jobs\";\n" +
 	"\x12SearchJobsResponse\x12%\n" +
-	"\x04jobs\x18\x01 \x03(\v2\x11.jobs.JobResponseR\x04jobs2G\n" +
+	"\x04jobs\x18\x01 \x03(\v2\x11.jobs.JobResponseR\x04jobs2\x7f\n" +
 	"\n" +
 	"JobService\x129\n" +
 	"\n" +
-	"SearchJobs\x12\x17.jobs.SearchJobsRequest\x1a\x12.jobs.JobsResponseB\x14Z\x12graphgopher/protosb\x06proto3"
+	"SearchJobs\x12\x17.jobs.SearchJobsRequest\x1a\x12.jobs.JobsResponse\x126\n" +
+	"\aGetJobs\x12\x14.jobs.GetJobsRequest\x1a\x15.jobs.GetJobsResponseB\x14Z\x12graphgopher/protosb\x06proto3"
 
 var (
 	file_jobs_proto_rawDescOnce sync.Once
@@ -395,23 +507,28 @@ func file_jobs_proto_rawDescGZIP() []byte {
 	return file_jobs_proto_rawDescData
 }
 
-var file_jobs_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_jobs_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_jobs_proto_goTypes = []any{
 	(*SearchJobsRequest)(nil),  // 0: jobs.SearchJobsRequest
-	(*JobResponse)(nil),        // 1: jobs.JobResponse
-	(*JobsResponse)(nil),       // 2: jobs.JobsResponse
-	(*SearchJobsResponse)(nil), // 3: jobs.SearchJobsResponse
+	(*GetJobsRequest)(nil),     // 1: jobs.GetJobsRequest
+	(*GetJobsResponse)(nil),    // 2: jobs.GetJobsResponse
+	(*JobResponse)(nil),        // 3: jobs.JobResponse
+	(*JobsResponse)(nil),       // 4: jobs.JobsResponse
+	(*SearchJobsResponse)(nil), // 5: jobs.SearchJobsResponse
 }
 var file_jobs_proto_depIdxs = []int32{
-	1, // 0: jobs.JobsResponse.jobs:type_name -> jobs.JobResponse
-	1, // 1: jobs.SearchJobsResponse.jobs:type_name -> jobs.JobResponse
-	0, // 2: jobs.JobService.SearchJobs:input_type -> jobs.SearchJobsRequest
-	2, // 3: jobs.JobService.SearchJobs:output_type -> jobs.JobsResponse
-	3, // [3:4] is the sub-list for method output_type
-	2, // [2:3] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	3, // 0: jobs.GetJobsResponse.jobs:type_name -> jobs.JobResponse
+	3, // 1: jobs.JobsResponse.jobs:type_name -> jobs.JobResponse
+	3, // 2: jobs.SearchJobsResponse.jobs:type_name -> jobs.JobResponse
+	0, // 3: jobs.JobService.SearchJobs:input_type -> jobs.SearchJobsRequest
+	1, // 4: jobs.JobService.GetJobs:input_type -> jobs.GetJobsRequest
+	4, // 5: jobs.JobService.SearchJobs:output_type -> jobs.JobsResponse
+	2, // 6: jobs.JobService.GetJobs:output_type -> jobs.GetJobsResponse
+	5, // [5:7] is the sub-list for method output_type
+	3, // [3:5] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_jobs_proto_init() }
@@ -420,13 +537,14 @@ func file_jobs_proto_init() {
 		return
 	}
 	file_jobs_proto_msgTypes[0].OneofWrappers = []any{}
+	file_jobs_proto_msgTypes[1].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_jobs_proto_rawDesc), len(file_jobs_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
