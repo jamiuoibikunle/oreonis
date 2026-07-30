@@ -17,6 +17,6 @@ COPY . .
 
 ENV PATH="/usr/src/app/.venv/bin:$PATH"
 
-EXPOSE 50051
+EXPOSE 8085
 
 CMD ["python", "-m", "main"]
