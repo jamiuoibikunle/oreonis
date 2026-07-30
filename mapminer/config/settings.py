@@ -1,0 +1,3 @@
+PROJECT_NAME="Oreonis Mapminer"
+VERSION="0.1"
+PORT=8085
