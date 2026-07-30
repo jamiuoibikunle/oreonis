@@ -97,14 +97,19 @@ class JobService:
             else:
                 cursor.execute(
                     """
-                                SELECT
-                                    *
-                                FROM
-                                    job_postings jp
-                                WHERE
-                                    valid_through >= CURRENT_TIMESTAMP
-                                ORDER BY date_posted DESC
-                            """
+                        SELECT
+                            *
+                        FROM
+                            job_postings jp
+                        WHERE
+                            valid_through >= CURRENT_TIMESTAMP
+                        ORDER BY date_posted DESC
+                        LIMIT ? OFFSET ?
+                    """,
+                    (
+                        request.size,
+                        (request.page - 1) * request.size,
+                    ),
                 )
 
                 result = [Job.model_validate(dict(row)) for row in cursor.fetchall()]
