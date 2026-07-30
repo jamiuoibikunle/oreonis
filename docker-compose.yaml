@@ -3,15 +3,15 @@ services:
     image: jamiuoibikunle/mapminer:latest
     container_name: mapminer
     ports:
-      - "50051:50051"
+      - "8085:8085"
     volumes:
       - ./database:/usr/src/app/database
-    env_file: ./mapminer/.env
+    env_file: .env.mapminer
     restart: always
 
   roadrover:
     image: jamiuoibikunle/roadrover:latest
-    env_file: ./roadrover/.env
+    env_file: .env.roadrover
     container_name: roadrover
     volumes:
       - ./database:/usr/src/app/database
@@ -36,7 +36,7 @@ services:
     env_file:
       - .env.postgres
     volumes:
-      - ./pgdata/:/var/lib/postgresql/data/
+      - ./pgdata/:/var/lib/postgresql
     restart: always
 
   embedding:
