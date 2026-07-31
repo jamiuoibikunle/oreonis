@@ -43,7 +43,7 @@ export const Signup = () => {
         autoClose: 2000,
         onClose: () => {
           localStorage.setItem("token", data.token);
-          navigate("/");
+          navigate("/auth/login");
         },
       });
     } catch (err: unknown) {
