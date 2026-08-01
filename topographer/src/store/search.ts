@@ -9,7 +9,7 @@ const searchSlice = createSlice({
   name: "search",
   initialState: {
     page: Number(page) || 1,
-    limit: Number(limit) || 50,
+    size: Number(limit) || 50,
     search: search || "",
   },
   reducers: {
