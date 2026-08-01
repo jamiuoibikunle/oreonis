@@ -43,27 +43,20 @@ const App = () => {
 
   return (
     <div>
-      <div className="flex lg:hidden h-dvh w-full items-center justify-center">
-        <p className="p-5 text-center">
-          Please use a desktop browser for now while we roll out support for
-          mobile devices
-        </p>
-      </div>
-      <div className="hidden lg:block">
-        <Routes>
-          <Route path="/" element={<Jobs />} />
-          <Route path="/jobs/:id" element={<Job />} />
-          <Route path="/auth" element={<Auth />}>
-            <Route path="login" element={<Login />} />
-            <Route path="signup" element={<Signup />} />
-          </Route>
-          <Route path="/profile" element={<Profile />}>
-            <Route path="" element={<Account />} />
-            <Route path="roles" element={<Roles />} />
-            <Route path="settings" element={<Settings />} />
-          </Route>
-        </Routes>
-      </div>
+      <Routes>
+        <Route path="/" element={<Jobs />} />
+        <Route path="/jobs/:id" element={<Job />} />
+        <Route path="/auth" element={<Auth />}>
+          <Route path="login" element={<Login />} />
+          <Route path="signup" element={<Signup />} />
+        </Route>
+        <Route path="/profile" element={<Profile />}>
+          <Route path="" element={<Account />} />
+          <Route path="roles" element={<Roles />} />
+          <Route path="settings" element={<Settings />} />
+        </Route>
+      </Routes>
+
       <ToastContainer />
     </div>
   );

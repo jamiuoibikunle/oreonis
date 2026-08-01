@@ -18,7 +18,7 @@
     li,
     input,
     label {
-        @apply text-[0.8rem];
+        @apply xl:text-[0.8rem];
     }
 
     h2 {
