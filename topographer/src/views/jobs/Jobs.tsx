@@ -21,7 +21,7 @@ export const Jobs = () => {
   const dispatch = useDispatch();
 
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
   const [step, setStep] = useState(0);
 
   useEffect(() => {
@@ -89,7 +89,23 @@ export const Jobs = () => {
       <Header searchable={true} />
       <div className="flex-1 p-5 flex flex-col xl:flex-row gap-5">
         <Filters />
-        <section className="flex-1 grid grid-cols-1 xl:grid-cols-3 gap-6 xl:gap-4">
+        <section
+          hidden={!loading}
+          className="flex-1 grid grid-cols-1 xl:grid-cols-3 gap-6 xl:gap-4"
+        >
+          {Array(12)
+            .fill(null)
+            .map((_, index) => (
+              <div
+                key={index}
+                className="bg-white min-h-40 animate-pulse shadow"
+              ></div>
+            ))}
+        </section>
+        <section
+          hidden={loading}
+          className="flex-1 grid grid-cols-1 xl:grid-cols-3 gap-6 xl:gap-4"
+        >
           {jobs.map((job, key) => (
             <JobCard job={job} key={key} />
           ))}
