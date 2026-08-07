@@ -86,7 +86,7 @@ export const Jobs = () => {
   return (
     <div className="min-h-dvh">
       <ToastContainer />
-      <Header />
+      <Header searchable={true} />
       <div className="flex-1 p-5 flex flex-col xl:flex-row gap-5">
         <Filters />
         <section className="flex-1 grid grid-cols-1 xl:grid-cols-3 gap-6 xl:gap-4">

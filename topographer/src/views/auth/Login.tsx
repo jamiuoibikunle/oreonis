@@ -55,13 +55,17 @@ export const Login = () => {
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center py-20 font-light">
+    <div className="flex-1 flex items-center justify-center py-20 px-5 font-light">
       <div className="flex flex-col gap-6 items-center w-full max-w-140">
-        <p className="text-2xl font-light">Find Smarter Matches With Oreonis</p>
-        <p>Sign in to get tailored job recommendations</p>
+        <p className="text-2xl font-light text-center">
+          Find Smarter Matches With Oreonis
+        </p>
+        <p className="text-center">
+          Sign in to get tailored job recommendations
+        </p>
         <form
           onSubmit={handleSubmit}
-          className="w-full flex flex-col gap-5 bg-white/15 backdrop-blur-xs p-10 rounded-lg"
+          className="w-full flex flex-col gap-5 bg-white/15 backdrop-blur-xs p-5 xl:p-10 rounded-lg"
         >
           <input
             onChange={onChange}
@@ -88,14 +92,11 @@ export const Login = () => {
               className="size-4 border border-transparent border-l-white border-t-white rounded-full animate-spin"
               style={{ display: loading ? "block" : "none" }}
             ></div>
-            <span>{loading ? "Processing" : "Sign In"}</span>
+            <span>{loading ? "Processing" : "Login"}</span>
           </button>
-          <p className="text-center text-black">
-            Don't have an account?{" "}
-            <Link
-              to="/auth/signup"
-              className="text-brand-primary font-semibold"
-            >
+          <p className="text-black inline-flex items-center justify-center gap-1">
+            <span>Don't have an account?</span>
+            <Link to="/auth/signup" className="text-white">
               Sign Up
             </Link>
           </p>

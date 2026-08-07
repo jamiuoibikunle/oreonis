@@ -62,13 +62,17 @@ export const Signup = () => {
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center py-20 font-light">
+    <div className="flex-1 flex items-center justify-center p-5 py-20 font-light">
       <div className="flex flex-col gap-6 items-center w-full max-w-140">
-        <p className="text-2xl font-light">Find Smarter Matches With Oreonis</p>
-        <p>Sign up to get tailored job recommendations</p>
+        <p className="text-2xl font-light text-center">
+          Find Smarter Matches With Oreonis
+        </p>
+        <p className="text-center">
+          Sign up to get tailored job recommendations
+        </p>
         <form
           onSubmit={handleSubmit}
-          className="w-full grid grid-cols-2 gap-5 bg-white/15 backdrop-blur-xs p-10 rounded-lg [&>*:nth-child(n+3)]:col-span-2"
+          className="w-full grid grid-cols-2 gap-5 bg-white/15 backdrop-blur-xs p-5 xl:p-10 rounded-lg [&>*:nth-child(n+3)]:col-span-2"
         >
           <input
             onChange={onChange}
@@ -113,10 +117,10 @@ export const Signup = () => {
             ></div>
             <span>{loading ? "Processing" : "Create Account"}</span>
           </button>
-          <p className="text-center text-black">
-            Got an account already?{" "}
-            <Link to="/auth/login" className="text-brand-primary font-semibold">
-              Sign In
+          <p className="text-black inline-flex items-center justify-center gap-1">
+            <span>Got an account already?</span>
+            <Link to="/auth/login" className="text-white">
+              Login
             </Link>
           </p>
           <p className="text-center text-black">Or continue with</p>
