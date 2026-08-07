@@ -11,7 +11,7 @@ import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "@/store";
 import { handlePageChange } from "@/store/search";
 import { toast, ToastContainer } from "react-toastify";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { parseDatesAsPayload } from "@/utils/dates";
 import { setToken, setUser } from "@/store/user";
 import type { Job } from "@/types";
@@ -21,7 +21,6 @@ export const Jobs = () => {
   const dispatch = useDispatch();
 
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [, setTotal] = useState(0);
   const [, setLoading] = useState(true);
   const [step, setStep] = useState(0);
 
@@ -68,7 +67,7 @@ export const Jobs = () => {
       const { data } = await axios.get(endpoints.base + "/api/v1/jobs/feed", {
         params: {
           page: searchSelector.page,
-          limit: searchSelector.limit,
+          size: searchSelector.size,
           search: searchSelector.search,
         },
         headers: {
@@ -76,8 +75,7 @@ export const Jobs = () => {
         },
       });
 
-      setJobs(data.data);
-      setTotal(data.total);
+      setJobs(data.data || []);
 
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
@@ -88,92 +86,16 @@ export const Jobs = () => {
   return (
     <div className="min-h-dvh">
       <ToastContainer />
-      <Header />
-      <div className="flex-1 p-5 flex gap-5">
-        <section
-          className="bg-white rounded-md border border-gray-200 w-full lg:max-w-60 xl:max-w-80 flex-1 flex flex-col gap-4 hover:opacity-50 duration-150 cursor-not-allowed"
-          onClick={(e) => {
-            e.preventDefault();
-            toast("Filters coming soon", { position: "bottom-left" });
-          }}
-        >
-          <div className="p-6 flex items-center justify-between border-b border-gray-200">
-            <p className="font-semibold">Filters</p>
-            <button className="text-brand-primary">Reset</button>
-          </div>
-          <div className="border-b border-gray-200 py-6 flex flex-col gap-5">
-            <button className="w-full px-6 flex items-center justify-between">
-              <p>Salary Range</p>
-              <BsChevronDown size={20} className="rotate-180" />
-            </button>
-            <div className="flex flex-col gap-5 px-6">
-              <section className="inline-grid grid-cols-2 gap-5 items-center">
-                <div className="p-3 bg-brand-primary/5 border border-brand-primary/15 rounded-md">
-                  <p>Min.</p>
-                  <input
-                    type="text"
-                    name="min"
-                    id="min"
-                    defaultValue="$80k"
-                    className="w-full focus:border-none focus:outline-none"
-                  />
-                </div>
-                <div className="p-3 bg-brand-primary/5 border border-brand-primary/15 rounded-md">
-                  <p>Max.</p>
-                  <input
-                    type="text"
-                    name="min"
-                    id="min"
-                    defaultValue="$300k"
-                    className="w-full focus:border-none focus:outline-none"
-                  />
-                </div>
-              </section>
-            </div>
-          </div>
-          <div className="border-b border-gray-200 py-6 flex flex-col gap-5">
-            <button className="w-full px-6 flex items-center justify-between">
-              <p>Job Type</p>
-              <BsChevronDown size={20} className="rotate-180" />
-            </button>
-            <div className="flex flex-col gap-5 px-6">
-              <div className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  name="Full-time"
-                  id="full-time"
-                  className="appearance-none w-5 aspect-square border border-brand-primary/15 rounded-xs checked:border-brand-primary checked:bg-brand-primary"
-                />
-                <label htmlFor="full-time">Full-time</label>
-              </div>
-              <div className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  name="Internship"
-                  id="internship"
-                  className="appearance-none w-5 aspect-square border border-brand-primary/15 rounded-xs checked:border-brand-primary checked:bg-brand-primary"
-                />
-                <label htmlFor="internship">Internship</label>
-              </div>
-              <div className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  name="Part-time"
-                  id="part-time"
-                  className="appearance-none w-5 aspect-square border border-brand-primary/15 rounded-xs checked:border-brand-primary checked:bg-brand-primary"
-                />
-                <label htmlFor="part-time">Part-time</label>
-              </div>
-            </div>
-          </div>
-        </section>
-        <section className="flex-1 grid grid-cols-3 gap-4">
+      <Header searchable={true} />
+      <div className="flex-1 p-5 flex flex-col xl:flex-row gap-5">
+        <Filters />
+        <section className="flex-1 grid grid-cols-1 xl:grid-cols-3 gap-6 xl:gap-4">
           {jobs.map((job, key) => (
             <JobCard job={job} key={key} />
           ))}
 
           <CallToAction />
-          <div className="p-5 bg-white col-span-3 inline-flex gap-5 justify-between">
+          <div className="p-5 bg-white xl:col-span-3 inline-flex gap-5 justify-between">
             <button
               onClick={() =>
                 dispatch(handlePageChange(Math.max(searchSelector.page - 1, 1)))
@@ -182,8 +104,8 @@ export const Jobs = () => {
               Prev
             </button>
             <p>
-              Showing {(searchSelector.page - 1) * searchSelector.limit + 1} -{" "}
-              {searchSelector.page * searchSelector.limit} of many
+              Showing {(searchSelector.page - 1) * searchSelector.size + 1} -{" "}
+              {searchSelector.page * searchSelector.size}
             </p>
             <button
               onClick={() =>
@@ -201,9 +123,91 @@ export const Jobs = () => {
   );
 };
 
+const Filters = () => {
+  return (
+    <section
+      className="flex-1 hidden xl:flex flex-col gap-4 bg-white rounded-md border border-gray-200 w-full lg:max-w-60 xl:max-w-80 hover:opacity-50 duration-150 cursor-not-allowed"
+      onClick={(e) => {
+        e.preventDefault();
+        toast("Filters coming soon", { position: "bottom-left" });
+      }}
+    >
+      <div className="p-6 flex items-center justify-between border-b border-gray-200">
+        <p className="font-semibold">Filters</p>
+        <button className="text-brand-primary">Reset</button>
+      </div>
+      <div className="border-b border-gray-200 py-6 flex flex-col gap-5">
+        <button className="w-full px-6 flex items-center justify-between">
+          <p>Salary Range</p>
+          <BsChevronDown size={20} className="rotate-180" />
+        </button>
+        <div className="flex flex-col gap-5 px-6">
+          <section className="inline-grid grid-cols-2 gap-5 items-center">
+            <div className="p-3 bg-brand-primary/5 border border-brand-primary/15 rounded-md">
+              <p>Min.</p>
+              <input
+                type="text"
+                name="min"
+                id="min"
+                defaultValue="$80k"
+                className="w-full focus:border-none focus:outline-none"
+              />
+            </div>
+            <div className="p-3 bg-brand-primary/5 border border-brand-primary/15 rounded-md">
+              <p>Max.</p>
+              <input
+                type="text"
+                name="min"
+                id="min"
+                defaultValue="$300k"
+                className="w-full focus:border-none focus:outline-none"
+              />
+            </div>
+          </section>
+        </div>
+      </div>
+      <div className="border-b border-gray-200 py-6 flex flex-col gap-5">
+        <button className="w-full px-6 flex items-center justify-between">
+          <p>Job Type</p>
+          <BsChevronDown size={20} className="rotate-180" />
+        </button>
+        <div className="flex flex-col gap-5 px-6">
+          <div className="flex items-center gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              name="Full-time"
+              id="full-time"
+              className="appearance-none w-5 aspect-square border border-brand-primary/15 rounded-xs checked:border-brand-primary checked:bg-brand-primary"
+            />
+            <label htmlFor="full-time">Full-time</label>
+          </div>
+          <div className="flex items-center gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              name="Internship"
+              id="internship"
+              className="appearance-none w-5 aspect-square border border-brand-primary/15 rounded-xs checked:border-brand-primary checked:bg-brand-primary"
+            />
+            <label htmlFor="internship">Internship</label>
+          </div>
+          <div className="flex items-center gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              name="Part-time"
+              id="part-time"
+              className="appearance-none w-5 aspect-square border border-brand-primary/15 rounded-xs checked:border-brand-primary checked:bg-brand-primary"
+            />
+            <label htmlFor="part-time">Part-time</label>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
 const CallToAction = () => {
   return (
-    <div className="p-5 col-start-3 row-start-1 bg-brand-primary text-white flex flex-col justify-around gap-4 rounded-md">
+    <div className="w-full p-5 row-start-3 xl:col-start-3 xl:row-start-1 bg-brand-primary text-white flex flex-col justify-around gap-4 rounded-md">
       <p className="font-semibold">Never Miss The Latest Jobs</p>
       <p>
         Be the first to get latest jobs right to your inbox. We'll send you the
@@ -227,43 +231,35 @@ const JobCard = ({ job }: { job: Job }) => {
     new Date(job.date_posted),
   );
 
-  const navigate = useNavigate();
-
   return (
     <div className="cursor-pointer bg-white border border-gray-200 rounded-md p-4 flex flex-col gap-5">
       <section className="flex items-center gap-4">
-        <PiStackSimpleFill size={20} />
+        <PiStackSimpleFill size={20} className="hidden xl:block" />
         <div className="w-full">
-          <button
-            onClick={() => {
-              navigate({
-                pathname: "/jobs/" + job.id,
-                search: "?return=" + location.pathname,
-              });
-            }}
-            className="font-semibold text-left"
-          >
+          <Link to={`/jobs/${job.id}`} className="font-semibold text-left">
             <span className="line-clamp-1">{job.title}</span>
-          </button>
+          </Link>
           <p className="line-clamp-1">{job.company}</p>
         </div>
         <button className="p-3">
           <BsBookmark size={20} />
         </button>
       </section>
-      <section className="flex items-center gap-3">
+      <section className="hidden xl:flex items-center gap-3">
         <GoLocation size={20} />
         <p>
-          {!job.city && !job.country
+          {job.city.trim() == ""
             ? "Remote"
             : job.city && `${job.city}, ` + job.country}
         </p>
       </section>
-      <section className="flex items-center gap-3">
+      <section className="hidden xl:flex items-center gap-3">
         <div className="inline-flex items-center gap-3">
           <MdWorkOutline size={20} />
           <p className="line-clamp-1">
-            {job.qualifications || "Experience unspecified"}
+            {job.qualifications == "Unspecified" || !job.qualifications
+              ? "Experience unspecified"
+              : job.qualifications}
           </p>
         </div>
         <div className="inline-flex items-center gap-3">

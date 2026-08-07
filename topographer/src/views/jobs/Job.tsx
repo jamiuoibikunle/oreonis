@@ -6,14 +6,13 @@ import { GoLocation } from "react-icons/go";
 import ReactHtmlParser from "react-html-parser";
 import axios from "axios";
 import { endpoints } from "@/endpoints";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import type { Job as JobType } from "@/types";
 
 export const Job = () => {
   const navigate = useNavigate();
 
   const params = useParams();
-  const [searchParams] = useSearchParams();
 
   const [job, setJob] = useState<JobType>();
   const [similarJobs, setSimilarJobs] = useState<JobType[]>([]);
@@ -52,13 +51,11 @@ export const Job = () => {
 
   return (
     <div className="relative bg-white">
-      <Header />
+      <Header searchable={true} />
       <div className="h-dvh w-full absolute inset-0 bg-black/30 z-20">
         <button
           className="absolute top-5 right-5 bg-white h-10 aspect-square rounded-full flex items-center justify-center"
-          onClick={() =>
-            navigate(searchParams.get("return") || "/", { replace: true })
-          }
+          onClick={() => navigate(-1)}
         >
           <BsX size={28} />
         </button>
