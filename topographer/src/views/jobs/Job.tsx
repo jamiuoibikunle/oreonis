@@ -59,9 +59,9 @@ export const Job = () => {
         >
           <BsX size={28} />
         </button>
-        <div className="absolute inset-0 top-20 bg-white rounded-t-3xl py-10 px-20 grid grid-cols-3 gap-10 overflow-auto maxh-h-[calc(100dvh-80px)]">
-          <section className="col-span-2 flex flex-col gap-5">
-            <section className="flex gap-10 justify-between items-center">
+        <div className="absolute inset-0 top-20 bg-white rounded-t-3xl p-5 xl:py-10 xl:px-20 grid grid-cols-1 xl:grid-cols-3 gap-5 xl:gap-10 overflow-auto xl:maxh-h-[calc(100dvh-80px)]">
+          <section className="col-span-1 xl:col-span-2 flex flex-col gap-5">
+            <section className="flex gap-5 xl:gap-10 justify-between items-center">
               <h1 className="text-2xl">{job?.title}</h1>
               <button
                 className="bg-brand-primary text-white h-fit py-3 px-5 rounded-md"
@@ -69,10 +69,10 @@ export const Job = () => {
               >
                 <span className="line-clamp-1">Apply Now</span>
               </button>
-              <button className="h-13 aspect-square rounded-md border border-brand-primary/15 flex items-center justify-center">
+              <button className="hidden xl:flex h-13 aspect-square rounded-md border border-brand-primary/15 items-center justify-center">
                 <BsBookmark />
               </button>
-              <button className="h-13 aspect-square rounded-md border border-brand-primary/15 flex items-center justify-center">
+              <button className="hidden xl:flex h-13 aspect-square rounded-md border border-brand-primary/15 items-center justify-center">
                 <BsShare />
               </button>
             </section>
@@ -84,7 +84,7 @@ export const Job = () => {
                   {job?.city && `${job?.city}, `} {job?.country}
                 </p>
               </section>
-              <div className="inline-flex gap-4">
+              <div className="inline-flex flex-wrap gap-4">
                 <p className="bg-brand-primary/15 px-3 py-2 rounded-md">
                   {job?.employment_type}
                 </p>
