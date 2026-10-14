@@ -1,6 +1,7 @@
 package users
 
 import (
+	"crawler/graphgopher/model"
 	"crawler/graphgopher/utils"
 	"fmt"
 	"log/slog"
@@ -10,6 +11,15 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+// Base			godoc
+// @Tags		Auth
+// @Summary		Register an account
+// @Accept		json
+// @Produce 	json
+// @Param 		request	body	CreateUserDTO	true	"Signup payload"
+// @Success		200 {object}	model.APIResponse[any]
+// @Failure 	400 {object}	model.APIResponseFailed
+// @Router		/api/v1/auth/signup [post]
 func signup(c fiber.Ctx, pool *pgxpool.Pool) error {
 	var req CreateUserDTO
 
@@ -28,12 +38,21 @@ func signup(c fiber.Ctx, pool *pgxpool.Pool) error {
 
 	if _, err := pool.Exec(c.Context(), query, req.Email, string(password), req.FirstName, req.LastName); err != nil {
 		slog.Error("Failed to create user account", "error", err.Error())
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Could not create an account for you at the moment. Kindly check you're not using a duplicate email"})
+		return c.Status(fiber.StatusBadRequest).JSON(model.APIResponseFailed{Status: false, Message: "Could not create an account for you at the moment. Kindly check you're not using a duplicate email"})
 	}
 
-	return c.JSON(fiber.Map{"status": true, "message": fmt.Sprintf("Successfully signed up as %s %s. Kindly login to continue", req.FirstName, req.LastName)})
+	return c.JSON(model.APIResponse[any]{Status: true, Message: fmt.Sprintf("Successfully signed up as %s %s. Kindly login to continue", req.FirstName, req.LastName)})
 }
 
+// Base			godoc
+// @Tags		Auth
+// @Summary		Sign in to account
+// @Accept		json
+// @Produce 	json
+// @Param 		request	body	LoginUserDTO	true	"Login payload"
+// @Success		200 {object}	model.APIResponse[any]
+// @Failure 	400 {object}	model.APIResponseFailed
+// @Router		/api/v1/auth/login [post]
 func login(c fiber.Ctx, pool *pgxpool.Pool) error {
 	var req LoginUserDTO
 
