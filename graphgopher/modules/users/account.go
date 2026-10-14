@@ -1,6 +1,7 @@
 package users
 
 import (
+	"crawler/graphgopher/model"
 	"crawler/graphgopher/utils"
 	"log/slog"
 
@@ -8,6 +9,14 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// Base			godoc
+// @Tags		Account
+// @Summary		Fetch account details
+// @Security	BearerAuth
+// @Produce 	json
+// @Success		200 {object}	model.APIResponse[any]
+// @Failure 	400 {object}	model.APIResponseFailed
+// @Router		/api/v1/account [get]
 func getAccount(c fiber.Ctx, pool *pgxpool.Pool) error {
 	uid := c.Locals("claims").(*utils.AccessClaims).UserID
 
@@ -34,6 +43,16 @@ func getAccount(c fiber.Ctx, pool *pgxpool.Pool) error {
 	}})
 }
 
+// Base			godoc
+// @Tags		Account
+// @Summary		Update account details
+// @Security	BearerAuth
+// @Accept		json
+// @Produce 	json
+// @Param		request body UpdateAccountDTO false "Update payload"
+// @Success		200 {object}	model.APIResponse[any]
+// @Failure 	400 {object}	model.APIResponseFailed
+// @Router		/api/v1/account [put]
 func updateAccount(c fiber.Ctx, pool *pgxpool.Pool) error {
 	var req UpdateAccountDTO
 
@@ -55,9 +74,18 @@ func updateAccount(c fiber.Ctx, pool *pgxpool.Pool) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to update account. Please try again later"})
 	}
 
-	return c.JSON(fiber.Map{"status": true, "message": "Successfully updated account's details"})
+	return c.JSON(model.APIResponse[any]{Status: true, Message: "Successfully updated account's details"})
 }
 
+// Base			godoc
+// @Tags		Account
+// @Summary		Fetch roles
+// @Security	BearerAuth
+// @Accept		json
+// @Produce 	json
+// @Success		200 {object}	model.APIResponse[GetRoleResponse]
+// @Failure 	400 {object}	model.APIResponseFailed
+// @Router		/api/v1/account/roles [get]
 func getRoles(c fiber.Ctx, pool *pgxpool.Pool) error {
 	var roles = make([]GetRoleResponse, 0)
 	uid := c.Locals("claims").(*utils.AccessClaims).UserID
@@ -88,6 +116,16 @@ func getRoles(c fiber.Ctx, pool *pgxpool.Pool) error {
 	return c.JSON(fiber.Map{"status": true, "message": "Successfully fetched roles", "data": roles})
 }
 
+// Base			godoc
+// @Tags		Account
+// @Summary		Add new role
+// @Security	BearerAuth
+// @Accept		json
+// @Produce 	json
+// @Param		request body AddRoleDTO true "Role payload"
+// @Success		200 {object}	model.APIResponse[any]
+// @Failure 	400 {object}	model.APIResponseFailed
+// @Router		/api/v1/account/add [post]
 func addRole(c fiber.Ctx, pool *pgxpool.Pool) error {
 	var req AddRoleDTO
 
@@ -111,6 +149,16 @@ func addRole(c fiber.Ctx, pool *pgxpool.Pool) error {
 	return c.JSON(fiber.Map{"status": true, "message": "Successfully added role"})
 }
 
+// Base			godoc
+// @Tags		Account
+// @Summary		Delete role from account
+// @Security	BearerAuth
+// @Accept		json
+// @Produce 	json
+// @Param		id path int true "Role ID"
+// @Success		200 {object}	model.APIResponse[any]
+// @Failure 	400 {object}	model.APIResponseFailed
+// @Router		/api/v1/account/roles/ [delete]
 func deleteRole(c fiber.Ctx, pool *pgxpool.Pool) error {
 	rid := c.Params("id")
 	uid := c.Locals("claims").(*utils.AccessClaims).UserID
@@ -125,6 +173,16 @@ func deleteRole(c fiber.Ctx, pool *pgxpool.Pool) error {
 	return c.JSON(fiber.Map{"status": true, "message": "Successfully removed role"})
 }
 
+// Base			godoc
+// @Tags		Account
+// @Summary		Update account role details
+// @Security	BearerAuth
+// @Accept		json
+// @Produce 	json
+// @Param		request body UpdateRoleDTO false "Update role payload"
+// @Success		200 {object}	model.APIResponse[any]
+// @Failure 	400 {object}	model.APIResponseFailed
+// @Router		/api/v1/account/roles/{id} [put]
 func updateRole(c fiber.Ctx, pool *pgxpool.Pool) error {
 	rid := c.Params("id")
 	uid := c.Locals("claims").(*utils.AccessClaims).UserID

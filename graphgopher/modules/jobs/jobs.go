@@ -3,9 +3,11 @@ package jobs
 import (
 	"context"
 	"crawler/graphgopher/database"
+	"crawler/graphgopher/model"
 	"crawler/graphgopher/protos"
 	"crawler/graphgopher/utils"
 	"fmt"
+	"log"
 	"log/slog"
 	"net/http"
 	"os"
@@ -13,6 +15,8 @@ import (
 	"strings"
 
 	chroma "github.com/amikos-tech/chroma-go/pkg/api/v2"
+	"github.com/amikos-tech/chroma-go/pkg/embeddings"
+	"github.com/amikos-tech/chroma-go/pkg/embeddings/openai"
 	"github.com/amikos-tech/chroma-go/pkg/embeddings/ort"
 	"github.com/gofiber/fiber/v3"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -20,6 +24,14 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
+// Base			godoc
+// @Tags		Jobs
+// @Summary		Fetch job by id
+// @Produce 	json
+// @Param 		id	path	int	true	"Job ID"
+// @Success		200 {object}	model.APIResponse[Job]
+// @Failure 	400 {object}	model.APIResponseFailed
+// @Router		/api/v1/jobs/{id} [get]
 func getJob(c fiber.Ctx, db *database.Database) error {
 	id := c.Params("id")
 
@@ -39,7 +51,7 @@ func getJob(c fiber.Ctx, db *database.Database) error {
 		return c.JSON(fiber.Map{"status": false, "message": "Failed to fetch job details"})
 	}
 
-	return c.JSON(fiber.Map{"status": true, "message": "Successfully fetched job details", "data": job})
+	return c.JSON(model.APIResponse[any]{Status: true, Message: "Successfully fetched job details", Data: job})
 }
 
 func getUserInterests(c fiber.Ctx, pool *pgxpool.Pool) ([]string, error) {
@@ -93,6 +105,16 @@ func buildJobsQuery(interests []string, params SearchParams) (string, []any) {
 	}
 }
 
+// Base			godoc
+// @Tags		Jobs
+// @Summary		Fetch all jobs
+// @Produce 	json
+// @Param 		page	query	int	true	"Page to fetch"	default(1) minimum(1)
+// @Param 		limit	query	int	true	"Jobs size" default(10) minimum(1)
+// @Param 		search	query	int	false	"Search query"
+// @Success		200 {object}	model.APIResponse[[]Job]
+// @Failure 	400 {object}	model.APIResponseFailed
+// @Router		/api/v1/jobs [get]
 func getJobs(c fiber.Ctx, db *database.Database, pool *pgxpool.Pool) error {
 	var params SearchParams
 	if err := c.Bind().Query(&params); err != nil {
@@ -133,12 +155,66 @@ func getJobs(c fiber.Ctx, db *database.Database, pool *pgxpool.Pool) error {
 	return c.JSON(fiber.Map{"status": true, "message": "Successfully fetched jobs", "data": jobs})
 }
 
+func findByCosineSimilarity(search string) map[string]float64 {
+	var result map[string]float64
+
+	chromaUrl := os.Getenv("CHROMA_DATABASE_URL")
+	if chromaUrl == "" {
+		chromaUrl = "/database/chroma"
+	}
+
+	client, err := chroma.NewPersistentClient(chroma.WithPersistentPath(chromaUrl))
+	if err != nil {
+		slog.Error("Failed to create client", "error", err.Error())
+		return result
+	}
+
+	embeddingURL := os.Getenv("EMBEDDING_URL")
+	if embeddingURL == "" {
+		embeddingURL = "http://embedding:8081"
+	}
+
+	ef, err := openai.NewOpenAIEmbeddingFunction("dummy", openai.WithBaseURL(embeddingURL+"/v1"), openai.WithInsecure())
+	if err != nil {
+		slog.Error("Failed to create embedding function", "error", err.Error())
+		return result
+	}
+
+	collection, err := client.GetOrCreateCollection(context.TODO(), "jobs", chroma.WithHNSWSpaceCreate(embeddings.COSINE), chroma.WithEmbeddingFunctionCreate(ef))
+	if err != nil {
+		slog.Error("Failed to create collection", "error", err.Error())
+		return result
+	}
+
+	p, err := collection.Query(context.TODO(), chroma.WithQueryTexts(search), chroma.WithNResults(500))
+	if err != nil {
+		slog.Error("Failed to query collection", "error", err.Error())
+		return result
+	}
+
+	log.Println("We're here buddy - ", p)
+
+	return result
+}
+
+// Base			godoc
+// @Tags		Jobs
+// @Summary		Get all jobs, v1
+// @Produce 	json
+// @Param 		page	query	int	true	"Page to fetch"	default(1) minimum(1)
+// @Param 		limit	query	int	true	"Jobs size" default(10) minimum(1)
+// @Param 		search	query	int	false	"Search query"
+// @Success		200 {object}	model.APIResponse[[]Job]
+// @Failure 	400 {object}	model.APIResponseFailed
+// @Router		/api/v1/jobs/feed [get]
 func getFeed(c fiber.Ctx, db *database.Database, pool *pgxpool.Pool) error {
 	var params SearchParams
 	if err := c.Bind().Query(&params); err != nil {
 		slog.Error("Failed to bind query params", "error", err.Error())
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Invalid query params", "error": err.Error()})
 	}
+
+	_ = findByCosineSimilarity(params.Search)
 
 	mapminerGrpcUrl := os.Getenv("MAPMINER_GRPC_URL")
 	if mapminerGrpcUrl == "" {

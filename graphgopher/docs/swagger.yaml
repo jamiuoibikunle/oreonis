@@ -1,0 +1,528 @@
+definitions:
+  jobs.Job:
+    properties:
+      city:
+        type: string
+      company:
+        type: string
+      country:
+        type: string
+      created_at:
+        type: string
+      date_posted:
+        type: string
+      description:
+        type: string
+      employment_type:
+        type: string
+      id:
+        type: string
+      job_location_type:
+        type: string
+      qualifications:
+        type: string
+      region:
+        type: string
+      responsibilities:
+        type: string
+      salary_currency:
+        type: string
+      salary_max:
+        type: string
+      salary_min:
+        type: string
+      salary_period:
+        type: string
+      score:
+        type: number
+      skills:
+        type: string
+      title:
+        type: string
+      updated_at:
+        type: string
+      url:
+        type: string
+      valid_through:
+        type: string
+    type: object
+  model.APIResponse-any:
+    properties:
+      data: {}
+      message:
+        example: Successfully processed request
+        type: string
+      status:
+        example: true
+        type: boolean
+    type: object
+  model.APIResponse-array_jobs_Job:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/jobs.Job'
+        type: array
+      message:
+        example: Successfully processed request
+        type: string
+      status:
+        example: true
+        type: boolean
+    type: object
+  model.APIResponse-jobs_Job:
+    properties:
+      data:
+        $ref: '#/definitions/jobs.Job'
+      message:
+        example: Successfully processed request
+        type: string
+      status:
+        example: true
+        type: boolean
+    type: object
+  model.APIResponse-users_GetRoleResponse:
+    properties:
+      data:
+        $ref: '#/definitions/users.GetRoleResponse'
+      message:
+        example: Successfully processed request
+        type: string
+      status:
+        example: true
+        type: boolean
+    type: object
+  model.APIResponseFailed:
+    properties:
+      error:
+        example: Failed to parse string at position 0:37...
+        type: string
+      message:
+        example: Failed to process request
+        type: string
+      status:
+        example: false
+        type: boolean
+    type: object
+  users.AddRoleDTO:
+    properties:
+      company:
+        type: string
+      ended_at:
+        type: string
+      responsibilities:
+        type: string
+      started_at:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+    required:
+    - company
+    - started_at
+    - title
+    type: object
+  users.CreateUserDTO:
+    properties:
+      email:
+        type: string
+      first_name:
+        maxLength: 20
+        minLength: 2
+        type: string
+      last_name:
+        maxLength: 20
+        minLength: 2
+        type: string
+      password:
+        type: string
+    required:
+    - email
+    - first_name
+    - last_name
+    - password
+    type: object
+  users.GetRoleResponse:
+    properties:
+      company:
+        type: string
+      ended_at:
+        type: string
+      id:
+        type: integer
+      responsibilities:
+        type: string
+      started_at:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+    type: object
+  users.LoginUserDTO:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  users.UpdateAccountDTO:
+    properties:
+      first_name:
+        type: string
+      last_name:
+        type: string
+    type: object
+  users.UpdateRoleDTO:
+    properties:
+      company:
+        type: string
+      ended_at:
+        type: string
+      responsibilities:
+        type: string
+      started_at:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+    type: object
+info:
+  contact:
+    email: support@oreonis.ng
+    name: API Support
+  description: The documentation of Oreonis API. Please note this API is under constant
+    development and may change often.
+  title: Oreonis API
+  version: "1.0"
+paths:
+  /:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.APIResponse-any'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIResponseFailed'
+      summary: Show welcome page
+      tags:
+      - Health
+  /api/v1/account:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.APIResponse-any'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIResponseFailed'
+      security:
+      - BearerAuth: []
+      summary: Fetch account details
+      tags:
+      - Account
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Update payload
+        in: body
+        name: request
+        schema:
+          $ref: '#/definitions/users.UpdateAccountDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.APIResponse-any'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIResponseFailed'
+      security:
+      - BearerAuth: []
+      summary: Update account details
+      tags:
+      - Account
+  /api/v1/account/add:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Role payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/users.AddRoleDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.APIResponse-any'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIResponseFailed'
+      security:
+      - BearerAuth: []
+      summary: Add new role
+      tags:
+      - Account
+  /api/v1/account/roles:
+    get:
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.APIResponse-users_GetRoleResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIResponseFailed'
+      security:
+      - BearerAuth: []
+      summary: Fetch roles
+      tags:
+      - Account
+  /api/v1/account/roles/:
+    delete:
+      consumes:
+      - application/json
+      parameters:
+      - description: Role ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.APIResponse-any'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIResponseFailed'
+      security:
+      - BearerAuth: []
+      summary: Delete role from account
+      tags:
+      - Account
+  /api/v1/account/roles/{id}:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Update role payload
+        in: body
+        name: request
+        schema:
+          $ref: '#/definitions/users.UpdateRoleDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.APIResponse-any'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIResponseFailed'
+      security:
+      - BearerAuth: []
+      summary: Update account role details
+      tags:
+      - Account
+  /api/v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Login payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/users.LoginUserDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.APIResponse-any'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIResponseFailed'
+      summary: Sign in to account
+      tags:
+      - Auth
+  /api/v1/auth/signup:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Signup payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/users.CreateUserDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.APIResponse-any'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIResponseFailed'
+      summary: Register an account
+      tags:
+      - Auth
+  /api/v1/jobs:
+    get:
+      parameters:
+      - default: 1
+        description: Page to fetch
+        in: query
+        minimum: 1
+        name: page
+        required: true
+        type: integer
+      - default: 10
+        description: Jobs size
+        in: query
+        minimum: 1
+        name: limit
+        required: true
+        type: integer
+      - description: Search query
+        in: query
+        name: search
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.APIResponse-array_jobs_Job'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIResponseFailed'
+      summary: Fetch all jobs
+      tags:
+      - Jobs
+  /api/v1/jobs/{id}:
+    get:
+      parameters:
+      - description: Job ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.APIResponse-jobs_Job'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIResponseFailed'
+      summary: Fetch job by id
+      tags:
+      - Jobs
+  /api/v1/jobs/feed:
+    get:
+      parameters:
+      - default: 1
+        description: Page to fetch
+        in: query
+        minimum: 1
+        name: page
+        required: true
+        type: integer
+      - default: 10
+        description: Jobs size
+        in: query
+        minimum: 1
+        name: limit
+        required: true
+        type: integer
+      - description: Search query
+        in: query
+        name: search
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.APIResponse-array_jobs_Job'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIResponseFailed'
+      summary: Get all jobs, v1
+      tags:
+      - Jobs
+  /health:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.APIResponse-any'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIResponseFailed'
+      summary: Check health status
+      tags:
+      - Health
+schemes:
+- https
+- http
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and your JWT
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
