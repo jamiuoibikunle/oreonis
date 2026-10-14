@@ -3,9 +3,9 @@ package main
 import (
 	"context"
 	"crawler/graphgopher/database"
+	"crawler/graphgopher/modules/health"
 	"crawler/graphgopher/modules/jobs"
 	"crawler/graphgopher/modules/users"
-	"crawler/graphgopher/workers"
 	"database/sql"
 	"embed"
 	"log"
@@ -16,11 +16,14 @@ import (
 	"log/slog"
 
 	"github.com/go-playground/validator/v10"
+	"github.com/gofiber/contrib/v3/swaggo"
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/cors"
 	"github.com/gofiber/fiber/v3/middleware/limiter"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/pressly/goose/v3"
+
+	_ "crawler/graphgopher/docs"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	_ "github.com/joho/godotenv/autoload"
@@ -39,7 +42,6 @@ func (v *Validator) Validate(out any) error {
 }
 
 func migrateDB() {
-
 	db, err := sql.Open("pgx", os.Getenv("POSTGRES_DATABASE_URL"))
 	if err != nil {
 		slog.Error("Failed to migrate DB", "error", err.Error())
@@ -58,6 +60,19 @@ func migrateDB() {
 	}
 }
 
+// @title	Oreonis API
+// @version 1.0
+// @description	The documentation of Oreonis API. Please note this API is under constant development and may change often.
+
+// @contact.name	API Support
+// @contact.email	support@oreonis.ng
+
+// @schemes			https http
+//
+// @securityDefinitions.apikey	BearerAuth
+// @in			header
+// @description	Type "Bearer" followed by a space and your JWT
+// @name		Authorization
 func main() {
 	slog.Info("Starting graphgropher")
 
@@ -95,18 +110,15 @@ func main() {
 		Expiration: 10 * time.Second,
 	}))
 
-	app.Get("/", func(c fiber.Ctx) error {
-		return c.JSON(fiber.Map{"status": true, "message": "Welcome to graphgropher API"})
-	})
+	app.Get("/swagger/*", swaggo.HandlerDefault)
 
-	app.Get("/health", func(c fiber.Ctx) error {
-		return c.JSON(fiber.Map{"status": true, "message": "OK"})
-	})
+	app.Get("/", health.Welcome)
+	app.Get("/health", health.Health)
 
 	jobs.SetupRoutes(app, db, pool)
 	users.SetupRoutes(app, pool)
 
-	go workers.Run(db)
+	// go workers.Run(db)
 
 	log.Fatal(app.Listen(":8082"))
 }
