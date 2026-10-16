@@ -120,6 +120,7 @@ func main() {
 	users.SetupRoutes(app, pool)
 
 	go workers.Run(db)
+	go workers.PruneDatabase(pool)
 
 	log.Fatal(app.Listen(":8082"))
 }
