@@ -18,6 +18,9 @@ func SetupRoutes(app *fiber.App, pool *pgxpool.Pool) {
 	auth.Get("/password/request", func(c fiber.Ctx) error {
 		return requestOTP(c, pool)
 	})
+	auth.Post("/password/reset", func(c fiber.Ctx) error {
+		return resetPassword(c, pool)
+	})
 
 	account := app.Group("/api/v1/account")
 	account.Use(middlewares.RequireAuth())
