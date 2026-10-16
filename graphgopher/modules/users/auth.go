@@ -84,3 +84,51 @@ func login(c fiber.Ctx, pool *pgxpool.Pool) error {
 
 	return c.JSON(fiber.Map{"status": true, "message": fmt.Sprintf("Successfully signed in as %s %s", first_name, last_name), "token": token})
 }
+
+// Base			godoc
+// @Tags		Auth
+// @Summary		Request password reset OTP
+// @Accept		json
+// @Produce 	json
+// @Param 		request	query	ResetPasswordDTO	true	"Query param"
+// @Success		200 {object}	model.APIResponse[any]
+// @Failure 	400 {object}	model.APIResponseFailed
+// @Router		/api/v1/auth/password/request [get]
+func requestOTP(c fiber.Ctx, pool *pgxpool.Pool) error {
+	var req ResetPasswordDTO
+
+	if err := c.Bind().Query(&req); err != nil {
+		slog.Error("Failed to bind request", "error", err.Error())
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to parse query params. Please make sure no required fields are missing", "err": err.Error()})
+	}
+
+	var user_id int
+	if err := pool.QueryRow(c.Context(), "SELECT id FROM users WHERE email = $1", req.Email).Scan(&user_id); err != nil {
+		slog.Error("Failed to fetch user details", "error", err.Error())
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to process request. Please ensure there's an account with the email"})
+	}
+
+	otp := utils.GenerateOTP(6)
+
+	if _, err := pool.Exec(c.Context(), "INSERT INTO otps (user_id, email, type, code) VALUES ($1, $2, $3, $4) ON CONFLICT (email, user_id, type) DO UPDATE SET code = EXCLUDED.code, created_at = NOW()", user_id, req.Email, "reset-password", otp); err != nil {
+		slog.Error("Failed to save OTP", "error", err.Error())
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Could not generate OTP at the moment. Please try again later"})
+	}
+
+	var count int
+	if rows, err := pool.Query(c.Context(), "SELECT id FROM limit_logs WHERE email = $1 AND type = 'reset-password'", req.Email); err == nil {
+		for rows.Next() {
+			count++
+		}
+	}
+
+	if count >= 3 {
+		return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{"status": false, "message": "You're being rate-limited. You've requested OTP more than 3 times in the last 24 hours"})
+	}
+
+	if _, err := pool.Exec(c.Context(), "INSERT INTO limit_logs (email, type) VALUES ($1, $2)", req.Email, "reset-password"); err != nil {
+		slog.Error("Failed to insert row", "error", err.Error())
+	}
+
+	return c.JSON(fiber.Map{"status": true, "message": "A verification code has been sent to your email address"})
+}
