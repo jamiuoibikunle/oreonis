@@ -15,8 +15,14 @@ func SetupRoutes(app *fiber.App, pool *pgxpool.Pool) {
 	auth.Post("/login", func(c fiber.Ctx) error {
 		return login(c, pool)
 	})
+	auth.Get("/email/request", func(c fiber.Ctx) error {
+		return requestEmailVerificationOTP(c, pool)
+	})
+	auth.Get("/email/verify", func(c fiber.Ctx) error {
+		return verifyEmailAddress(c, pool)
+	})
 	auth.Get("/password/request", func(c fiber.Ctx) error {
-		return requestOTP(c, pool)
+		return requestResetPasswordOTP(c, pool)
 	})
 	auth.Post("/password/reset", func(c fiber.Ctx) error {
 		return resetPassword(c, pool)
