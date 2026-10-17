@@ -169,6 +169,19 @@ definitions:
     - email
     - password
     type: object
+  users.ResetPasswordDTO:
+    properties:
+      code:
+        type: string
+      email:
+        type: string
+      newPassword:
+        type: string
+    required:
+    - code
+    - email
+    - newPassword
+    type: object
   users.UpdateAccountDTO:
     properties:
       first_name:
@@ -358,6 +371,56 @@ paths:
       summary: Update account role details
       tags:
       - Account
+  /api/v1/auth/email/request:
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - in: query
+        name: email
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.APIResponse-any'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIResponseFailed'
+      summary: Request email verification OTP
+      tags:
+      - Auth
+  /api/v1/auth/email/verify:
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - in: query
+        name: code
+        required: true
+        type: string
+      - in: query
+        name: email
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.APIResponse-any'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIResponseFailed'
+      summary: Verify email address
+      tags:
+      - Auth
   /api/v1/auth/login:
     post:
       consumes:
@@ -381,6 +444,54 @@ paths:
           schema:
             $ref: '#/definitions/model.APIResponseFailed'
       summary: Sign in to account
+      tags:
+      - Auth
+  /api/v1/auth/password/request:
+    get:
+      consumes:
+      - application/json
+      parameters:
+      - in: query
+        name: email
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.APIResponse-any'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIResponseFailed'
+      summary: Request password reset OTP
+      tags:
+      - Auth
+  /api/v1/auth/password/reset:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Request body
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/users.ResetPasswordDTO'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.APIResponse-any'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/model.APIResponseFailed'
+      summary: Reset password
       tags:
       - Auth
   /api/v1/auth/signup:

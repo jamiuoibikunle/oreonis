@@ -14,6 +14,21 @@ type LoginUserDTO struct {
 	Password string `json:"password" validate:"required"`
 }
 
+type VerifyEmailDTO struct {
+	Email string `json:"email" validate:"required,email"`
+	Code  string `json:"code" validate:"required"`
+}
+
+type RequestOTPDTO struct {
+	Email string `json:"email" validate:"required,email"`
+}
+
+type ResetPasswordDTO struct {
+	Email       string `json:"email" validate:"required,email"`
+	Code        string `json:"code" validate:"required,len=6"`
+	NewPassword string `json:"newPassword" validate:"required"`
+}
+
 type UpdateAccountDTO struct {
 	FirstName string `json:"first_name"`
 	LastName  string `json:"last_name"`
