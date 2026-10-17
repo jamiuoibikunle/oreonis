@@ -272,7 +272,7 @@ func resetPassword(c fiber.Ctx, pool *pgxpool.Pool) error {
 	}
 
 	var code string
-	if err := pool.QueryRow(c.Context(), "SELECT code FROM otps WHERE email = $1 AND type = 'password-request'").Scan(&code); err != nil {
+	if err := pool.QueryRow(c.Context(), "SELECT code FROM otps WHERE email = $1 AND type = 'password-request'", req.Email).Scan(&code); err != nil {
 		slog.Error("Failed to fetch code", "error", err.Error())
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "OTP is invalid or has expired. Kindly request a new one and try again"})
 	}
@@ -289,7 +289,7 @@ func resetPassword(c fiber.Ctx, pool *pgxpool.Pool) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Could not process your request at the moment. Please try again later"})
 	}
 
-	_, _ = pool.Exec(c.Context(), "DELETE FROM limit_logs WHERE email = $1 AND type = 'password-reset'", req.Email)
+	_, _ = pool.Exec(c.Context(), "DELETE FROM otps WHERE email = $1 AND type = 'password-request'", req.Email)
 
 	return c.JSON(fiber.Map{"status": true, "message": "Password reset was successful. Kindly proceed to login"})
 }
