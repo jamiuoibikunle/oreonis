@@ -58,7 +58,7 @@ func login(c fiber.Ctx, pool *pgxpool.Pool) error {
 
 	if err := c.Bind().Body(&req); err != nil {
 		slog.Error("Failed to bind request", "error", err.Error())
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to parse request body. Please make sure no required fields are missing", "error": err.Error()})
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to parse request body. Please make sure no required fields are missing", "error": "malformed_json"})
 	}
 
 	var id int
@@ -70,18 +70,15 @@ func login(c fiber.Ctx, pool *pgxpool.Pool) error {
 			WHERE email = $1
 		`
 
-	if err := pool.QueryRow(c.Context(), query, req.Email).Scan(&id, &first_name, &last_name, &password, &status); err != nil {
-		slog.Error("Failed to fetch user details", "error", err.Error())
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to fetch user details. Please try again later"})
-	}
-
-	if status == "unverified" {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "You haven't verified your email address"})
-	}
+	_ = pool.QueryRow(c.Context(), query, req.Email).Scan(&id, &first_name, &last_name, &password, &status)
 
 	if err := bcrypt.CompareHashAndPassword([]byte(password), []byte(req.Password)); err != nil {
 		slog.Error("Failed to authenticate user", "error", err.Error())
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Login credentials are invalid"})
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Invalid email or password", "error": "validation_failed"})
+	}
+
+	if status == "unverified" {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"status": false, "message": "You haven't verified your email address", "error": "email_not_verified"})
 	}
 
 	token, _ := utils.IssueToken(id, req.Email)
