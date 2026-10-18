@@ -200,26 +200,23 @@ func requestResetPasswordOTP(c fiber.Ctx, pool *pgxpool.Pool) error {
 
 	if err := c.Bind().Query(&req); err != nil {
 		slog.Error("Failed to bind request", "error", err.Error())
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to parse query params. Please make sure no required fields are missing", "err": err.Error()})
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to parse query params. Please make sure no required fields are missing", "err": "malformed_json"})
 	}
 
 	var user_id int
 	var status string
-	if err := pool.QueryRow(c.Context(), "SELECT id, status FROM users WHERE email = $1", req.Email).Scan(&user_id, &status); err != nil {
-		slog.Error("Failed to fetch user details", "error", err.Error())
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to process request. Please ensure there's an account with the email"})
-	}
+	_ = pool.QueryRow(c.Context(), "SELECT id, status FROM users WHERE email = $1", req.Email).Scan(&user_id, &status)
 
 	if status == "unverified" {
 		slog.Error("Requesting OTP for unverified account", "user_id", user_id)
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Your account isn't active. Kindly verify email address before requesting OTP"})
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Your account isn't active. Kindly verify email address before requesting OTP", "error": "email_not_verified"})
 	}
 
 	otp := utils.GenerateOTP(6)
 
 	if _, err := pool.Exec(c.Context(), "INSERT INTO otps (user_id, email, type, code) VALUES ($1, $2, $3, $4) ON CONFLICT (email, user_id, type) DO UPDATE SET code = EXCLUDED.code, created_at = NOW()", user_id, req.Email, "password-request", otp); err != nil {
 		slog.Error("Failed to save OTP", "error", err.Error())
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Could not generate OTP at the moment. Please try again later"})
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Could not generate OTP at the moment. Please try again later", "type": "otp_not_saved"})
 	}
 
 	var count int
