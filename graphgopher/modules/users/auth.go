@@ -41,7 +41,7 @@ func signup(c fiber.Ctx, pool *pgxpool.Pool) error {
 		return c.Status(fiber.StatusBadRequest).JSON(model.APIResponseFailed{Status: false, Message: "Could not create an account for you at the moment. Kindly check you're not using a duplicate email"})
 	}
 
-	return c.JSON(model.APIResponse[any]{Status: true, Message: fmt.Sprintf("Successfully signed up as %s %s. Kindly login to continue", req.FirstName, req.LastName)})
+	return c.JSON(model.APIResponse[any]{Status: true, Message: fmt.Sprintf("Successfully signed up as %s %s", req.FirstName, req.LastName)})
 }
 
 // Base			godoc
@@ -83,7 +83,7 @@ func login(c fiber.Ctx, pool *pgxpool.Pool) error {
 
 	token, _ := utils.IssueToken(id, req.Email)
 
-	return c.JSON(fiber.Map{"status": true, "message": fmt.Sprintf("Successfully signed in as %s %s", first_name, last_name), "token": token})
+	return c.JSON(fiber.Map{"status": true, "message": fmt.Sprintf("Successfully logged in as %s %s", first_name, last_name), "token": token})
 }
 
 // Base			godoc
@@ -100,7 +100,7 @@ func requestEmailVerificationOTP(c fiber.Ctx, pool *pgxpool.Pool) error {
 
 	if err := c.Bind().Query(&req); err != nil {
 		slog.Error("Failed to bind request", "error", err.Error())
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to parse query params. Please make sure no required fields are missing", "err": err.Error()})
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to parse query params. Please make sure no required fields are missing", "error": err.Error()})
 	}
 
 	var user_id int
@@ -137,7 +137,7 @@ func requestEmailVerificationOTP(c fiber.Ctx, pool *pgxpool.Pool) error {
 		slog.Error("Failed to insert row", "error", err.Error())
 	}
 
-	return c.JSON(fiber.Map{"status": true, "message": "A verification code has been sent to your email address"})
+	return c.JSON(fiber.Map{"status": true, "message": "Kindly check your email for the verification code"})
 }
 
 // Base			godoc
@@ -154,7 +154,7 @@ func verifyEmailAddress(c fiber.Ctx, pool *pgxpool.Pool) error {
 
 	if err := c.Bind().Query(&req); err != nil {
 		slog.Error("Failed to bind request", "error", err.Error())
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to parse query params. Please make sure no required fields are missing", "err": err.Error()})
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to parse query params. Please make sure no required fields are missing", "error": err.Error()})
 	}
 
 	var status string
@@ -183,7 +183,7 @@ func verifyEmailAddress(c fiber.Ctx, pool *pgxpool.Pool) error {
 
 	_, _ = pool.Exec(c.Context(), "DELETE FROM otps WHERE email = $1 AND type = 'email-verification'", req.Email)
 
-	return c.JSON(fiber.Map{"status": true, "message": "Your email address has been verified"})
+	return c.JSON(fiber.Map{"status": true, "message": "Your email address was successfully verified"})
 }
 
 // Base			godoc
@@ -251,7 +251,7 @@ func resetPassword(c fiber.Ctx, pool *pgxpool.Pool) error {
 
 	if err := c.Bind().Body(&req); err != nil {
 		slog.Error("Failed to bind request", "error", err.Error())
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to parse query params. Please make sure no required fields are missing", "err": err.Error()})
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"status": false, "message": "Failed to parse query params. Please make sure no required fields are missing", "error": "malformed_json"})
 	}
 
 	var count int
@@ -285,5 +285,5 @@ func resetPassword(c fiber.Ctx, pool *pgxpool.Pool) error {
 
 	_, _ = pool.Exec(c.Context(), "DELETE FROM otps WHERE email = $1 AND type = 'password-request'", req.Email)
 
-	return c.JSON(fiber.Map{"status": true, "message": "Password reset was successful. Kindly proceed to login"})
+	return c.JSON(fiber.Map{"status": true, "message": "Password reset was successful"})
 }
