@@ -14,74 +14,106 @@ import { toast, ToastContainer } from "react-toastify";
 import { Link } from "react-router-dom";
 import { parseDatesAsPayload } from "@/utils/dates";
 import { setToken, setUser } from "@/store/user";
-import type { Job } from "@/types";
+import type { Job, Role } from "@/types";
 
 export const Jobs = () => {
   const searchSelector = useSelector((state: RootState) => state.search);
   const dispatch = useDispatch();
 
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [accountRoles, setAccountRoles] = useState<string[]>([]);
+
   const [loading, setLoading] = useState(true);
   const [step, setStep] = useState(0);
 
-  useEffect(() => {
-    const fetchAccount = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        if (!token) return;
+  const fetchAccount = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("token is undefined");
 
-        const { data } = await axios.get(endpoints.base + "/api/v1/account", {
-          headers: { Authorization: "Bearer " + token },
+      const { data } = await axios.get(endpoints.base + "/api/v1/account", {
+        headers: { Authorization: "Bearer " + token },
+      });
+
+      dispatch(
+        setUser({
+          firstName: data?.data?.first_name,
+          lastName: data?.data?.last_name,
+          email: data?.data?.email,
+        }),
+      );
+
+      dispatch(setToken(token || ""));
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err)) {
+        toast.error(err.response?.data?.message || err?.message, {
+          position: "bottom-left",
         });
+      }
+    }
+  };
 
-        dispatch(
-          setUser({
-            firstName: data?.data?.first_name,
-            lastName: data?.data?.last_name,
-            email: data?.data?.email,
-          }),
-        );
+  const fetchAccountRoles = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("token is undefined");
 
-        dispatch(setToken(token || ""));
-      } catch (err: unknown) {
-        if (axios.isAxiosError(err)) {
-          toast.error(err.response?.data?.message || err?.message, {
-            position: "bottom-left",
-          });
-        }
+      const { data } = await axios.get(
+        endpoints.base + "/api/v1/account/roles",
+        {
+          headers: { Authorization: "Bearer " + token },
+        },
+      );
+
+      const roles = data?.data?.map((d: Role) => d.title);
+      setAccountRoles(roles);
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err)) {
+        toast.error(err.response?.data?.message || err?.message, {
+          position: "bottom-left",
+        });
+      }
+    }
+  };
+
+  useEffect(() => {
+    const fetchAll = async () => {
+      try {
+        await Promise.all([fetchAccount(), fetchAccountRoles()]);
+      } catch (error) {
+        console.log("Failed to fetch account data", error);
       } finally {
-        setLoading(false);
         setStep(1);
       }
     };
 
-    fetchAccount();
+    fetchAll();
   }, []);
 
   useEffect(() => {
     const fetchJobs = async () => {
-      if (step != 1) return;
+      try {
+        if (step != 1) return;
 
-      const token = localStorage.getItem("token");
+        const { data } = await axios.get(endpoints.base + "/api/v1/jobs/feed", {
+          params: {
+            page: searchSelector.page,
+            size: searchSelector.size,
+            search: searchSelector.search || accountRoles.join(", "),
+          },
+        });
 
-      const { data } = await axios.get(endpoints.base + "/api/v1/jobs/feed", {
-        params: {
-          page: searchSelector.page,
-          size: searchSelector.size,
-          search: searchSelector.search,
-        },
-        headers: {
-          Authorization: "Bearer " + token,
-        },
-      });
+        setJobs(data.data || []);
 
-      setJobs(data.data || []);
-
-      window.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        setLoading(false);
+      } catch (error) {
+        console.log("Failed to fetch jobs", error);
+      }
     };
 
     fetchJobs();
-  }, [searchSelector, step]);
+  }, [searchSelector, step, accountRoles]);
 
   return (
     <div className="min-h-dvh">
