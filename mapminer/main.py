@@ -19,7 +19,7 @@ load_dotenv()
 
 app = FastAPI(title=settings.PROJECT_NAME, version=settings.VERSION)
 
-origins = ["http://localhost:5173", "https://jobs.oreonis.ng"]
+origins = ["http://localhost:5173", "https://app.oreonis.ng"]
 
 app.add_middleware(
     CORSMiddleware,
