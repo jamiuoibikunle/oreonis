@@ -65,7 +65,7 @@ func upsertChroma(db *database.Database, collection chroma.Collection) {
 		index = end
 	}
 
-	slog.Info("Successfully upserted chroma", "size", len(docs))
+	slog.Info("Successfully upserted chroma", "count", len(docs))
 }
 
 func pruneChroma(db *database.Database, collection chroma.Collection) {
@@ -111,7 +111,7 @@ func pruneChroma(db *database.Database, collection chroma.Collection) {
 		}
 	}
 
-	slog.Info("Successfully pruned chroma")
+	slog.Info("Successfully pruned chroma", "count", len(ids))
 }
 
 func Run(db *database.Database) {
